@@ -1,0 +1,276 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>사업부 테마 검토 · 2026 Q3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#192e41;font:15px/1.65 "Malgun Gothic",sans-serif}main{max-width:1320px;margin:auto;padding:26px}header{background:#132e42;color:white}header main,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:23px}h3{font-size:19px}small,.muted{font-size:13px;color:#53697a}header small{letter-spacing:2px;color:#8fe4ce}#metrics{display:flex;gap:25px;font-size:13px}#metrics b{display:block;font-size:24px}section,aside,article{background:white;border:1px solid #dae2eb;border-radius:12px;padding:20px}section{margin-bottom:18px}input,select,button{font:inherit;border:1px solid #d6e0e6;background:white;padding:8px 13px;border-radius:7px;color:inherit;cursor:pointer}input{flex:1;min-width:190px;cursor:text}button:hover,button.on{color:#00715d;background:#e5f6f1}aside{position:sticky;top:12px;max-height:92vh;overflow:auto;padding:10px}aside button{display:flex;width:100%;text-align:left;justify-content:space-between;align-items:center;border:0;padding:10px}aside small{white-space:nowrap}.grid{display:grid;grid-template-columns:255px minmax(0,1fr);align-items:start;gap:20px}article{margin:14px 0;overflow-wrap:anywhere}article p{margin:6px 0 12px}.pill{display:inline-block;background:#e6f5ef;color:#056853;padding:2px 9px;border-radius:5px;margin-right:6px;font-size:13px;font-weight:bold}.part{background:#fff1dc;color:#905100}.off{background:#edf1f6;color:#536478}a{color:#1466a1}summary{cursor:pointer;color:#135b83;font-weight:bold;padding:9px 0}details{border-top:1px solid #dfe7ef;margin-top:12px}pre{font:14px/1.75 "Malgun Gothic",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 16px;background:#f5f8fc;padding:14px;border-radius:7px}h4{margin:16px 0 3px;color:#117765}#note{margin-top:10px}#panel{min-width:0}#panel>.row{padding:4px} @media(max-width:760px){main{padding:12px}.grid{display:block}aside{position:static;max-height:180px;margin-bottom:16px}#metrics{gap:14px}article{padding:14px}}
+#results{overflow:auto;max-height:70vh;background:white;border-radius:10px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:11px;text-align:left;border-bottom:1px solid #dde5ed}th{position:sticky;top:0;background:#e4edf4;white-space:nowrap}td.money{text-align:right;font-variant-numeric:tabular-nums}tbody tr:hover{background:#f1f9f7}dialog{width:min(940px,96vw);max-height:92vh;border:0;border-radius:14px;background:#f4f6f9;color:inherit;padding:18px}dialog::backdrop{background:#10293799}#answer{background:white;border:1px solid #97c9bd;padding:16px;border-radius:10px}#answer input{width:100%;margin:4px 0 10px}#choices{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}#choices button{font-size:13px;padding:4px 9px}#choices button.on{border-color:#00715d;font-weight:bold}button.primary{background:#086650;color:white}#tools{margin:12px 0}#msg{color:#985b13}.grid[hidden]{display:none}#editor header{padding:10px;border-radius:8px}#editor header button{color:#132e42}
+#editor{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:0;overflow:hidden}
+#editor[open]{display:flex;flex-direction:column}body:has(#editor[open]){overflow:hidden}
+#editor header{border-radius:0;padding:10px 20px}
+#workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(325px,26%);min-height:0;flex:1}
+#reader,#answer{overflow:auto;min-width:0}#reader{padding:0 20px 50px;scroll-padding-top:85px}
+#answer{border-radius:0;border:0;border-left:1px solid #dae2eb}
+#navDoc{position:sticky;top:0;z-index:3;display:flex;gap:7px;flex-wrap:wrap;background:#f4f6f9;padding:10px 0;align-items:center}
+#navDoc select,#navDoc button{max-width:100%;font-size:14px}
+#report article{padding:22px;line-height:1.9}#report p{white-space:pre-line}
+#report th{position:static;white-space:normal;text-align:center}
+#report td,#report th{border:1px solid #ccd9e2;padding:7px;min-width:60px;word-break:normal;overflow-wrap:normal}
+#report table{width:100%;font-size:14px;line-height:1.55}
+.scrollTable{overflow:auto;margin:10px 0}.scrollTable:has(td:only-child):not(:has(tr:nth-child(2))) td{border:0;text-align:right}
+#report tr.focusRow>td{background:#d8f4eb;color:#034f44;font-weight:bold}
+#report h3{margin:0 0 18px;color:#135b83}#report h2{margin-top:22px}
+#selectedTags{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+#selectedTags button{background:#086650;color:white;font-size:14px;padding:4px 9px;overflow-wrap:anywhere}
+#answer #labels{min-width:0;margin:0}#answer .entry{display:flex;gap:4px;margin-bottom:12px}#answer label{display:block;font-weight:bold}
+#answer .buttons{position:sticky;bottom:0;background:white;padding:10px 0}#answer input{min-width:0}
+@media(max-width:900px){#workspace{display:block;overflow:auto}#reader,#answer{overflow:visible}#reader{padding:0 10px}#navDoc{position:static}#report article{padding:12px}#report table{min-width:720px}#editor header{padding:7px}#who{max-width:55%}}
+#choices button.on{color:white;background:#076450;border-color:#076450}
+#choices button.on::before{content:'✓ ';font-weight:bold}
+#choices button.on:hover{background:#064739}
+#editor header select{max-width:min(40vw,460px);color:#132e42}
+#choiceInfo{display:block;margin-top:6px}
+#jumpRow{min-width:0}
+#editor header .row{gap:6px}
+@media(max-width:680px){#editor header select{max-width:100%;width:100%}#editor header .row{width:100%}#editor header #who{max-width:100%}}
+#editor header #who{display:flex;align-items:center;gap:14px;flex-wrap:wrap;max-width:100%;min-width:0;line-height:1.25}
+#who strong{font-size:clamp(26px,2.3vw,38px);font-weight:800;overflow-wrap:anywhere}
+#who .ticker{font-size:16px;color:#9ce9d7;letter-spacing:1px}
+#who .segmentName{font-size:20px;border-left:1px solid #668194;padding-left:14px}
+.basisNote{margin-top:10px;padding:12px 15px;background:#f0f6fa;border-left:4px solid #387891;font-size:14px}
+#list button{font-size:17px;font-weight:bold}#panel h2{font-size:30px}
+#results tbody td:first-child b{font-size:17px}
+@media(max-width:680px){#editor header #who{gap:7px}#who .segmentName{font-size:16px}}
+</style>
+<header><main><div><small>DART　/　2026 Q3　·　고정 표본</small><h1>사업부별 단일 테마 초안</h1></div><div id="metrics"></div></main></header>
+<main><section><div class="row"><input id="search" placeholder="기업명, 종목코드, 사업부, 판정 내용 검색"><select id="status"><option>전체 상태</option><option>테마 매칭</option><option>기타</option><option>투자·개발 인용</option><option>부분 관련</option></select><select id="theme"><option>전체 테마</option></select><button id="reset">초기화</button></div>
+<div class="muted" id="note">에픽 2026년 3분기 매출 행 기준 · 표시 금액은 검증 전이며 공시 본문의 누적액과 기간이 다를 수 있습니다. 전체와 부분은 행 내 테마 적용 범위이며 행마다 대표 테마 하나만 표시합니다. 매칭률은 정확도가 아닙니다.</div>
+<details><summary>판정 기준과 한계</summary>행 이름에 기타가 들어가면 기존 판정보다 우선하여 기타로 묶습니다. 기존 분석과 인용은 참고용으로 유지합니다. 기존 코스피200 고정 표본의 에픽 segment 행을 대상으로 DART Ⅱ. 사업의 내용에서 제품·판매·투자 관련 문단과 표를 검색했습니다. 원문 번호는 이 도구의 절 순서.블록.조각 번호입니다. 표의 셀은 | 로 구분했고 긴 문단은 분할했습니다. 원문 제목과 발췌를 함께 표시합니다. 인용 번호와 출처 일치를 자동 검사했으며 해석은 모델의 예비 판정입니다. 투자·개발 인용은 관련 문단이 연결된 행 수로, 투자 미확인 근거도 포함합니다. 투자·개발에는 계획과 진행 사항도 포함되며 매출에 합산하지 않습니다. 미확인은 검색한 발췌에서 확인하지 못했다는 의미입니다. 법인명도 기존 매출 행별로 분류합니다. 모델 <span id="model"></span></details></section>
+<div class="grid"><aside id="list"></aside><div id="panel"></div></div></main>
+<dialog id="editor"><header class="row"><b id="who"></b><div class="row"><select id="jumpRow" aria-label="사업부 선택"></select><button id="jumpTags">정답 태그</button> <button id="closeEdit">전체 목록</button></div></header>
+<div id="workspace"><div id="reader">
+<nav id="navDoc"><button id="topDoc">판정 근거</button><button id="productDoc">주요 제품 현황</button><select id="tocDoc" aria-label="사업의 내용 목차"></select><select id="periodDoc" aria-label="보고서 기간"></select><a id="linkDoc" target="_blank" rel="noopener">DART ↗</a></nav>
+<div id="evidence"></div><div id="report"></div></div>
+<div id="answer"><div class="row"><strong>내 정답</strong><span id="msg" role="status"></span></div>
+<small id="choiceInfo">대표 태그 하나를 선택하세요. 맞는 테마가 없으면 기타로 분류합니다.</small>
+<div id="choices"></div>
+<label for="labels">선택한 정답 태그</label><div id="selectedTags"></div>
+<div class="entry"><input id="labels" placeholder="대표 태그 직접 입력"><button id="addTag">선택</button></div>
+<details><summary>ETF 순도 계산 기준 제안</summary>태그 개수로 나누지 않습니다. 전체 관련은 해당 매출을 한 번 반영하고, 부분 관련은 별도 금액이 확인된 범위만 반영합니다. 복합 테마에서는 겹치는 매출을 한 번만 계산합니다. 태그 선택은 매출 비중을 확정하지 않습니다.</details>
+<label>투자 및 연구개발 정답 (선택)<input id="investment"></label>
+<label>판단 근거 또는 메모 (선택)<input id="noteInput"></label>
+<div class="row buttons"><small>태그를 모두 지우고 저장하면 답지에서 빠집니다.</small><div><button id="save">저장</button> <button class="primary" id="next">저장 후 다음</button></div></div></div>
+</div></dialog>
+<script>
+const data=DATA_HERE
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const all=data.flatMap(d=>d.rows), state=r=>r.themes[0]?.[0]==='기타'?'기타':r.themes.length?'테마 매칭':'보류'
+$('model').textContent=data[0].model
+$('metrics').innerHTML=[['기업',data.length],['매출 행',all.length],['테마 매칭',all.filter(r=>state(r)==='테마 매칭').length],['기타',all.filter(r=>state(r)==='기타').length],['투자·개발 인용',all.filter(r=>r.irefs.length).length]].map(([s,v])=>'<div>'+s+'<b>'+v+'</b></div>').join('')
+for(const t of [...new Set(all.flatMap(r=>r.themes.map(t=>t[0])))].sort())$('theme').add(new Option(t))
+let active='066570',openAll=false
+function sourceInfo(d,r){
+ const s=r.source
+ const label='에픽 '+esc(d.code)+'.xlsx / FS-Q · 매출 행 B'+esc(s.source_cell.replace(/^[A-Z]+/,''))+' · 2026년 3분기 금액 '+esc(s.source_cell)
+ return '<div class="muted">'+label+'</div>'+(s.basisNote?'<div class="basisNote"><b>공시 매출표와 이름이 다릅니다</b><br>'+esc(s.basisNote)+'</div>':'')
+}
+function card(d,r){
+ const tags={},add=(ids,tag)=>ids.forEach(k=>(tags[k]??=new Set()).add(tag))
+ add(r.refs,'사업');add(r.irefs,'투자·개발')
+ const lines=r.themes.map(([t,rel,why,refs])=>{
+ add(refs,t)
+ return '<p><span class="pill '+(rel==='partial'?'part':'')+'">'+esc(t)+' · '+(rel==='unknown'?'기타 분류':rel==='direct'?'전체':'부분')+'</span>'+esc(why)+'</p>'}).join('')
+ const proof=Object.entries(tags).map(([k,v])=>{const [title,h,body]=d.blocks[k];return '<b>'+esc(title)+'</b>　<small>#'+esc(k)+' · '+esc([...v].join(' / '))+'</small><pre>'+esc(h?h+'\n'+body:body)+'</pre>'}).join('')
+ const s=r.source
+ return '<article><div class="row"><h3>'+esc(r.name)+'</h3><small>'+'분류 유형 '+esc(r.kind)+'　·　'+(s.segment_revenue?Number(s.segment_revenue).toLocaleString('ko-KR')+'원':'금액 없음')+'　·　'+esc(s.source_cell)+'</small></div>'+sourceInfo(d,r)+'<h4>현재 사업</h4><p>'+esc(r.business)+'</p>'+(lines||'<span class="pill off">'+state(r)+'</span>')+'<h4>투자·연구개발</h4><p>'+esc(r.investment)+'</p>'+(proof?'<details class="proof" '+(openAll?'open':'')+'><summary>공시 원문 근거 '+Object.keys(tags).length+'건</summary>'+proof+'</details>':'<small>인용 가능한 원문 없음</small>')+'</article>'
+}
+const grid=document.querySelector('.grid')
+grid.insertAdjacentHTML('beforebegin','<div class="row" id="tools"><div><button id="tableView">전체 결과표</button> <button id="cardsView">기업별 근거</button> <select id="completion"><option>전체 입력 상태</option><option>미입력</option><option>입력 완료</option></select></div><div><b id="progress"></b>　<a href="/key.csv">답지 CSV</a>　<a href="/key.json">답지 JSON</a></div></div><div id="results"></div>')
+let answers={},ready=false,tableView=true,visible=[],current,dirty=false,busy=false
+const byId=new Map(data.flatMap(d=>d.rows.map(r=>[r.source.id,[d,r]])))
+const done=id=>!!answers[id]?.labels.length
+const predicted=id=>[...new Set(byId.get(id)[1].themes.map(t=>t[0]))]
+const pending=new Set()
+function editButton(id){
+ const quick=ready&&!done(id)&&predicted(id).length
+ return '<span class="row" style="gap:6px;justify-content:flex-start">'+(quick?'<button class="primary" data-accept="'+esc(id)+'" '+(pending.has(id)?'disabled':'')+'>예측대로 저장</button>':'')+'<button data-edit="'+esc(id)+'">'+(done(id)?'✓ '+esc(answers[id].labels.join(', '))+' 수정':'상세 / 정답 입력')+'</button></span>'
+}
+async function acceptPrediction(id){
+ if(!ready||done(id)||pending.has(id)||!predicted(id).length)return
+ pending.add(id)
+ const button=$(tableView?'results':'panel').querySelector('[data-accept="'+CSS.escape(id)+'"]')
+ button.disabled=true;button.textContent='저장 중…'
+ try{
+  const res=await fetch('/answers',{cache:'no-store'})
+  if(!res.ok)throw Error()
+  const saved=(await res.json())[id]
+  if(saved?.labels.length){
+   answers[id]=saved
+   alert('이미 저장된 정답을 유지했습니다.')
+  }else{
+   answers[id]=await postAnswer({id,labels:predicted(id),investment:saved?.investment||'',note:saved?.note||''})
+  }
+ }catch{alert('저장하지 못했습니다. 서버 연결을 확인하고 다시 시도해 주세요.')}
+ finally{
+  pending.delete(id)
+  const opened=[...$('panel').querySelectorAll('article:has(details[open]) [data-edit]')].map(b=>b.dataset.edit)
+  render()
+  for(const b of $('panel').querySelectorAll('[data-edit]')){
+   const proof=b.closest('article').querySelector('details')
+   if(proof)proof.open=opened.includes(b.dataset.edit)
+  }
+ }
+}
+function render(){
+ const q=$('search').value.trim().toLowerCase(),s=$('status').value,t=$('theme').value
+ const filtered=data.map(d=>({...d,rows:d.rows.filter(r=>
+ (!$('completion').selectedIndex||done(r.source.id)===($('completion').selectedIndex===2))&&
+ [d.company,d.code,r.name,r.business,r.investment,JSON.stringify(r.themes)].join(' ').toLowerCase().includes(q)&&
+ (s==='전체 상태'||s===state(r)||s==='투자·개발 인용'&&r.irefs.length||s==='부분 관련'&&r.themes.some(a=>a[1]==='partial'))&&(t==='전체 테마'||r.themes.some(a=>a[0]===t)))})).filter(d=>d.rows.length)
+ visible=filtered.flatMap(d=>d.rows.map(r=>r.source.id))
+ $('progress').textContent=ready?'답지 '+[...byId.keys()].filter(done).length+' / '+all.length:'답지 연결 안 됨'
+ grid.hidden=tableView;$('results').hidden=!tableView
+ $('tableView').classList.toggle('on',tableView);$('cardsView').classList.toggle('on',!tableView)
+ if(tableView){
+ $('results').innerHTML='<table><thead><tr><th>기업</th><th>사업부 / 매출 행 ('+visible.length+')</th><th>분기 매출 (원)</th><th>판정</th><th>예측 테마</th><th>내 정답 / 근거</th></tr></thead><tbody>'+visible.map(id=>{
+ const [d,r]=byId.get(id)
+ return '<tr><td><b>'+esc(d.company)+'</b><br><small>'+d.code+'</small></td><td><button data-edit="'+esc(id)+'">'+esc(r.name)+'</button></td><td class="money">'+(r.source.segment_revenue?Number(r.source.segment_revenue).toLocaleString('ko-KR'):'—')+'</td><td>'+state(r)+'</td><td>'+r.themes.map(([t,rel])=>'<span class="pill '+(rel==='partial'?'part':'')+'">'+esc(t)+(rel==='partial'?' (부분)':'')+'</span>').join(' ')+'</td><td>'+editButton(id)+'</td></tr>'
+ }).join('')+'</tbody></table>'+(!visible.length?'조건에 맞는 행이 없습니다.':'')
+ return}
+ const d=filtered.find(d=>d.code===active)||filtered[0];active=d?.code
+ $('list').innerHTML='<small>　'+filtered.length+'개사 · '+filtered.flatMap(c=>c.rows).length+'행</small>'+filtered.map(c=>'<button class="'+(c===d?'on':'')+'" data-code="'+c.code+'">'+esc(c.company)+' <small>'+c.rows.length+'행</small></button>').join('')
+ if(!d){$('panel').textContent='조건에 맞는 결과가 없습니다.';return}
+ $('panel').innerHTML='<div class="row"><div><h2>'+esc(d.company)+' <small>'+d.code+'</small></h2><a target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+d.receipt+'">DART 원문 ↗</a>　<small>'+d.receipt+' · 검색 발췌 '+Object.keys(d.blocks).length+'건</small></div><button id="expand">'+(openAll?'근거 접기':'이 기업 근거 모두 펼치기')+'</button></div>'+d.rows.map(r=>card(d,r)).join('')
+ $('panel').querySelectorAll('article').forEach((a,i)=>a.querySelector('.row').insertAdjacentHTML('beforeend',editButton(d.rows[i].source.id)))
+ $('expand').onclick=()=>{openAll=!openAll;render()}
+}
+$('list').onclick=e=>{let b=e.target.closest('button');if(b){active=b.dataset.code;render();window.scrollTo(0,0)}}
+for(let id of ['search','status','theme'])$(id).oninput=render
+$('reset').onclick=()=>{$('search').value='';$('completion').selectedIndex=$('status').selectedIndex=$('theme').selectedIndex=0;render()}
+$('tableView').onclick=()=>{tableView=true;render()}
+$('cardsView').onclick=()=>{tableView=false;render()}
+$('completion').onchange=render
+const docs=DOCUMENTS_HERE
+const allThemes=THEMES_HERE
+const dlg=$('editor')
+let tags=[],reading=0
+const labels=()=>[...new Set([...tags,...$('labels').value.split(/[,，]/).map(t=>t.trim()).filter(Boolean)])]
+function addTags(){
+ if(!$('labels').value.trim())return
+ tags=labels().slice(-1);$('labels').value='';changed()
+}
+$('labels').onkeydown=e=>{if(!e.isComposing&&['Enter',',','，'].includes(e.key)){e.preventDefault();addTags()}}
+$('addTag').onclick=addTags
+$('jumpTags').onclick=()=>{$('answer').scrollIntoView({block:'start'});$('answer').scrollTop=0;$('labels').focus()}
+function selectLabels(){
+ for(const b of $('choices').children){
+  const selected=labels().includes(b.textContent)
+  b.classList.toggle('on',selected)
+  b.setAttribute('aria-pressed',String(selected))
+ }
+ $('selectedTags').replaceChildren()
+ for(const t of tags){
+  const b=document.createElement('button');b.textContent=t+' ×';b.setAttribute('aria-label',t+' 삭제')
+  b.onclick=()=>{tags=tags.filter(v=>v!==t);changed()};$('selectedTags').append(b)
+ }
+}
+for(const name of allThemes){
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>{
+ const a=labels();$('labels').value='';tags=a.includes(name)?[]:[name]
+ changed()};$('choices').append(b)
+}
+function changed(){dirty=true;$('msg').textContent='저장 전';selectLabels()}
+$('answer').oninput=changed
+function edit(id){
+ if(pending.has(id))return
+ if(!ready){alert('로컬 서버 http://127.0.0.1:8765/ 에서 답지를 연결해 주세요.');return}
+ current=id;dirty=false
+ const [d,r]=byId.get(id),a=answers[id]
+ $('who').innerHTML='<strong>'+esc(d.company)+'</strong><span class="ticker">'+esc(d.code)+'</span><span class="segmentName">'+esc(r.name)+'</span>'
+ $('jumpRow').replaceChildren(...visible.map((key,i)=>{
+  const [company,row]=byId.get(key)
+  return new Option((i+1)+' / '+visible.length+'　'+company.company+' · '+row.name+(done(key)?' ✓':''),key)
+ }))
+ $('jumpRow').value=id
+ tags=[...(a?.labels??predicted(id))];$('labels').value='';$('investment').value=a?.investment||'';$('noteInput').value=a?.note||''
+ $('msg').textContent=done(id)?'저장된 정답':tags.length?'추천 태그 / 저장 전':'미입력';selectLabels()
+ $('evidence').innerHTML=card(d,r)+'<a target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+d.receipt+'">DART 원문 ↗</a>'
+ if(!dlg.open)dlg.showModal()
+ $('periodDoc').replaceChildren(new Option('2026년 3분기',d.receipt))
+ if(d.code==='066570'&&docs['20260706000276'])$('periodDoc').add(new Option('2025년 연간 비교','20260706000276'))
+ $('workspace').scrollTop=$('reader').scrollTop=$('answer').scrollTop=0
+ showReport()
+}
+$('jumpRow').onchange=()=>{
+ const id=$('jumpRow').value
+ if(busy||pending.has(id)||(dirty&&!confirm('저장하지 않은 변경을 버리고 이동할까요?'))){$('jumpRow').value=current;return}
+ edit(id)
+}
+function goDoc(el){
+ if(!el)return
+ const scroller=innerWidth<=900?$('workspace'):$('reader')
+ scroller.scrollTop+=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-(innerWidth<=900?0:$('navDoc').offsetHeight)
+}
+$('topDoc').onclick=()=>{$('workspace').scrollTop=$('reader').scrollTop=0}
+$('tocDoc').onchange=()=>goDoc($('report').children[Number($('tocDoc').value)+1])
+$('periodDoc').onchange=()=>showReport(true)
+async function showReport(jump=false){
+ const token=++reading,n=$('periodDoc').value,[d,r]=byId.get(current)
+ $('report').textContent='공시 본문을 불러오는 중입니다.'
+ $('tocDoc').replaceChildren();$('productDoc').disabled=true
+ $('linkDoc').href='https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+n
+ try{
+ const bytes=Uint8Array.from(atob(docs[n]),c=>c.charCodeAt(0))
+ const sections=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
+ if(token!==reading)return
+ $('report').innerHTML='<h2>Ⅱ. 사업의 내용　<small>'+esc($('periodDoc').selectedOptions[0].text)+' / '+n+' · 본문 및 표</small></h2>'+sections.map(([title,body])=>'<article><h3>'+esc(title)+'</h3>'+body+'</article>').join('')
+ $('tocDoc').add(new Option('사업의 내용 전체 목차','-1'))
+ sections.forEach(([t],i)=>$('tocDoc').add(new Option(t,i)))
+ const norm=t=>t.replace(/\s/g,'').toLowerCase()
+ for(const row of $('report').querySelectorAll('tr')){
+  if(row.cells[0]&&norm(row.cells[0].textContent)===norm(r.name))row.classList.add('focusRow')
+ }
+ const i=sections.findIndex(([t])=>/주요제품|영업의현황/.test(norm(t)))
+ const target=$('report').children[i+1]
+ $('productDoc').textContent=i<0?'사업의 내용':sections[i][0].includes('영업')?'영업 현황':'주요 제품 현황'
+ $('productDoc').disabled=false
+ $('productDoc').onclick=()=>goDoc(target)
+ if(jump)goDoc(target)
+ }catch{if(token===reading)$('report').textContent='본문을 열지 못했습니다. DART 원문을 확인하세요.'}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-edit],[data-accept]')
+ if(b?.dataset.accept)acceptPrediction(b.dataset.accept)
+ else if(b)edit(b.dataset.edit)
+})
+function closeEditor(){if(!busy&&(!dirty||confirm('저장하지 않은 입력을 버릴까요?')))dlg.close()}
+$('closeEdit').onclick=closeEditor;dlg.oncancel=e=>{e.preventDefault();closeEditor()}
+window.onbeforeunload=e=>{if(dlg.open&&dirty){e.preventDefault();e.returnValue=''}}
+async function postAnswer(payload){
+ const res=await fetch('/answers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+async function save(next){
+ if(busy)return
+ addTags();const payload={id:current,labels:labels(),investment:$('investment').value,note:$('noteInput').value}
+ if(payload.labels.length>1){$('msg').textContent='대표 태그 하나만 선택하세요';return}
+ const following=visible[visible.indexOf(current)+1]
+ busy=true;$('answer').inert=true
+ try{
+ answers[current]=await postAnswer(payload);dirty=false;render()
+ if(next&&following)edit(following);else dlg.close()
+ }catch{$('msg').textContent='저장 실패. 서버를 확인하고 다시 저장하세요.'}
+ finally{busy=false;$('answer').inert=false}
+}
+$('save').onclick=()=>save(false);$('next').onclick=()=>save(true)
+fetch('/answers').then(r=>r.json()).then(a=>{
+ answers=a;ready=true;render()
+ const start=visible.find(id=>!done(id))||visible[0]
+ if(start)edit(start)
+}).catch(()=>{$('progress').textContent='로컬 서버에서 답지 입력 가능'})
+render();$('list').querySelector('.on')?.scrollIntoView({block:'nearest'});window.scrollTo(0,0)
+</script></html>
+
+
+
+
+
+

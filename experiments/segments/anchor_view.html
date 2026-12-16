@@ -1,0 +1,53 @@
+<style>
+body.anchor #overview,body.anchor #app,body.anchor #checks,body:not(.anchor) #anchorView{display:none!important}
+#anchorView{max-width:1440px;margin:auto;padding:26px 3vw}
+#anchorView h1{font-size:26px;margin:3px 0}
+#anchorView .exRow{grid-template-columns:18% 49% 33%}
+.arPart{margin:5px 0;border-bottom:1px dotted #dce6ec;padding-bottom:5px}
+.arPart:last-child{border:none}.arPart small{line-height:1.7}
+@media(max-width:760px){#anchorView .exRow{grid-template-columns:60% 40%}}
+</style>
+<section id="anchorView">
+<div class="exTop"><div><b class="exGreen">KOSPI　 /　 2026년 1–9월 누적</b><h1>사업부별 매출과 하위 항목</h1></div>
+<div><button onclick="location.hash='external'">외부매출 근거</button> <button onclick="location.hash='original'">기존 추출</button></div></div>
+<div id="arStats"></div><div class="exNote">외부매출이 확인된 기업은 외부매출을 우선합니다. 기존 매출은 내부거래가 포함될 수 있습니다. 기업을 누르면 원 단위 검산 내역이 열립니다.</div>
+<div class="exBar"><input id="arQuery" placeholder="기업명, 종목코드, 사업부, 하위 항목" aria-label="사업부 검색">
+<select id="arBasis" aria-label="매출 기준"><option value="">전체 기준</option><option>외부매출</option><option>기존 매출</option></select>
+<select id="arFilter" aria-label="세분화 상태"><option value="">전체 사업부</option><option>전체 표 후보</option><option>추가 검산</option><option>검산 통과</option><option>명칭 검토</option><option>사업부 합산</option><option>구성만</option><option>미확정</option><option>사업부 없음</option></select><b id="arN"></b></div>
+<div class="exRow exHead"><div>기업</div><div>사업부 → 하위 항목 · 억 원</div><div>한경 비교용 · 억 원</div></div>
+<div id="arList"></div></section>
+<script>
+(()=>{
+const list=[...data].sort((a,b)=>(a.anchor.length||999)-(b.anchor.length||999)||a.기업.localeCompare(b.기업,'ko'))
+const basis=d=>d.ext?'외부매출':d.anchor.length?'기존 매출':'사업부 없음'
+const pass=r=>['기존 검산','추가 검산'].includes(r.state)
+const parts=list.flatMap(d=>d.anchor)
+const amt=n=>n===''?'—':(n/1e8).toLocaleString('ko-KR',{maximumFractionDigits:2})
+$('arStats').textContent=`사업부 확보 ${list.filter(d=>d.anchor.length).length}개사 · ${parts.length.toLocaleString()}개 사업부　 /　 검산 통과 ${parts.filter(pass).length}개 · 이번에 추가 ${parts.filter(r=>r.state==='추가 검산').length}개　 /　 전체 표 후보 ${parts.filter(r=>r.state==='전체 표 후보').length}개`
+const tag=r=>`<b class="${pass(r)?'':'exAmber'}">${r.state}</b>`
+function draw(){
+ const q=norm($('arQuery').value),f=$('arFilter').value,m=$('arBasis').value
+ const match=r=>!f||(f==='미확정'&&r.state==='전체 표 후보')||(f==='검산 통과'?pass(r):r.state===f)
+ const rows=list.filter(d=>(!m||m===basis(d))&&(!f||(f==='사업부 없음'?!d.anchor.length:d.anchor.some(match)))&&norm([d.기업,d.코드,...d.anchor.flatMap(r=>[r.parent,...(r.split?.children||[]).map(x=>x.name)])].join(' ')).includes(q))
+ $('arN').textContent=rows.length+'개사 · '+rows.reduce((n,d)=>n+d.anchor.filter(match).length,0)+'개 사업부'
+ $('arList').innerHTML=rows.map(d=>`<button class="exRow" data-code="${d.코드}"><div><strong>${esc(d.기업)}</strong><small>${d.코드}　${d.anchor.length}개 사업부</small><b class="${d.ext?'':'exAmber'}">${basis(d)}</b></div><div>${d.anchor.filter(match).map(r=>`<div class="arPart"><span><div>${esc(r.parent)}　${tag(r)}</div><em>${amt(r.amount)}</em></span>${r.split?`<small>↳ ${r.split.children.map(x=>esc(x.name)+' '+amt(x.amount)).join(' · ')}</small>`:''}</div>`).join('')||'사업부 기준액 미확보'}</div><div>${d.h.map(([n,v])=>`<span><div>${esc(n)}</div><em>${amt(v)}</em></span>`).join('')||'자료 없음'}</div></button>`).join('')||'조건에 맞는 기업이 없습니다.'
+}
+$('arList').onclick=ev=>{
+ const d=list.find(d=>d.코드===ev.target.closest('button')?.dataset.code)
+ if(!d)return
+ const link=d.접수번호?`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.접수번호}" target="_blank" rel="noopener">DART 원문 ↗</a>`:'공시 미확보'
+ const order={'전체 표 후보':-1,'추가 검산':0,'명칭 검토':1,'기존 검산':2}
+ modal(d.기업+' · '+basis(d),link+`　2026년 3분기 누적<div class="exNote">전체 표 후보는 연속된 금액의 합이 맞는 미확정 항목입니다. 명칭 검토는 소계는 맞지만 사업부 연결이 불확실합니다. 구성만은 동일한 셀의 합이며 사업부 합산은 별도 소계 셀이 없습니다. 하위 항목별 내부거래 여부는 별도 확인이 필요합니다.</div>`+[...d.anchor].sort((a,b)=>(order[a.state]??3)-(order[b.state]??3)).map(r=>{
+ const z=r.split
+ return `<div class="exBox"><strong>${esc(r.parent)}　${exact(r.amount)}원</strong>　${tag(r)}<div class="exNote">기준 ${r.refs.join(' · ')}</div>${z?`<p>${esc(z.section)} · ${esc(z.axis==='V'?'세로 합산':z.axis==='H'?'가로 합산':z.axis)}</p>${z.linked===undefined?'':z.linked?'사업부명 일치 · 범위 검토 필요':'사업부명 연결 검토 필요'}${z.children.map(x=>`<div>${esc(x.name)}　${exact(x.amount)}원　<small>${x.cells.join(' · ')}</small></div>`).join('')}<p>하위 합계 <b>${exact(z.sum)}원</b>　사업부와 차이 ${exact(z.sum-r.amount)}원</p>${z.control?`대조 셀 ${z.control}　${exact(z.subtotal)}원　하위 합계와 차이 ${exact(z.sum-z.subtotal)}원`:''}`:`다른 금액 일치 셀 ${(r.hits||[]).length}개 · 검산 가능한 하위 항목 미확보`}</div>`
+ }).join(''))
+}
+function route(){
+ const on=['','#anchor'].includes(location.hash)
+ document.body.classList.toggle('anchor',on)
+ if(on){draw();window.scrollTo(0,0)}
+}
+$('arQuery').oninput=$('arBasis').onchange=$('arFilter').onchange=draw
+window.addEventListener('hashchange',route);route()
+})()
+</script>

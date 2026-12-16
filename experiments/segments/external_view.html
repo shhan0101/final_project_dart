@@ -1,0 +1,64 @@
+<style>
+body.strict #overview,body.strict #app,body.strict #checks,body:not(.strict) #strictView{display:none!important}
+#strictView{max-width:1440px;margin:auto;padding:28px 3vw}
+#strictView h1{font-size:27px;margin:4px 0;color:#152f44}
+.exTop,.exBar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.exBar{position:sticky;top:0;padding:14px 0;background:#f1f5f8}
+.exBar input{flex:1;min-width:160px;cursor:text}
+.exRow{display:grid;grid-template-columns:19% 41% 40%;text-align:left;width:100%;padding:0;border:0;border-radius:0;border-bottom:1px solid #dde6ea;background:white;color:#193548}
+.exRow>div{padding:14px 18px;border-right:1px solid #e7edf1;overflow-wrap:anywhere}
+.exRow strong{font-size:17px}.exRow small,.exNote{color:#557082;display:block}
+.exRow span{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.exRow em{font-style:normal;white-space:nowrap}
+.exRow b,.exGreen{color:#007361}.exAmber,.exRow b.exAmber{color:#a15a0a}
+.exRow:hover{background:#f4fcfa}.exRow.exHead{background:#17364b;color:white;border-radius:10px 10px 0 0}
+.exBox{padding:16px 0;border-top:1px solid #d3dee5;margin-top:12px}.exBox strong{font-size:17px}
+@media(max-width:760px){.exRow{grid-template-columns:1fr 1fr}.exRow>div:first-child{grid-column:1/-1}.exRow>div{padding:8px}.exRow span{display:block}.exRow em{display:block}.exBar{position:static}}
+</style>
+<section id="strictView">
+<div class="exTop"><div><b class="exGreen">KOSPI　 /　 2026년 1–9월 누적</b><h1>사업부별 외부매출</h1></div>
+<button onclick="location.hash='original'">기존 추출과 비교 ↗</button></div>
+<div id="exStats"></div>
+<div class="exNote">사업부별 외부매출 합계를 전사 누적 매출과 대조했습니다. 기업을 누르면 계산식과 하위 항목이 열립니다.</div>
+<div class="exBar"><input id="exQuery" placeholder="기업명, 종목코드, 사업부 검색" aria-label="기업 검색"><select id="exFilter" aria-label="외부매출 확인 상태">
+<option value="ok">외부매출 확인</option><option value="외부금액 대조">하위 합계가 외부매출과 일치</option><option value="총액만">하위 합계가 총매출에만 일치</option><option value="pending">미확정</option><option value="all">전체 기업</option></select><b id="exN"></b></div>
+<div class="exRow exHead"><div>기업</div><div>공시 외부매출 · 억 원</div><div>한경 비교용 · 억 원</div></div>
+<div id="exList"></div></section>
+<script>
+(()=>{
+const methods={external:'외부고객 매출',net:'순매출 · 차감 검산',derived:'사업부별 내부거래 차감'}
+const list=[...data].sort((a,b)=>(a.ext?.parts.length??999)-(b.ext?.parts.length??999)||a.기업.localeCompare(b.기업,'ko'))
+const yes=list.filter(d=>d.ext),parts=yes.flatMap(d=>d.ext.parts)
+$('exStats').textContent='전체 '+list.length+'개사 중 '+yes.length+'개사 · '+parts.length+'개 사업부 확인　 /　 하위 합계가 외부매출과 일치한 사업부 '+parts.filter(p=>p.split?.basis==='외부금액 대조').length+'개'
+const money=n=>n===''?'—':(Number(n)/1e8).toLocaleString('ko-KR',{maximumFractionDigits:2})
+const reason=d=>!d.접수번호?'3분기 공시 미확보':!Number(d.공시누적원)?'누적 기준 미확보':'복수 사업부 외부매출 미확정'
+const badge=z=>z?` <b class="${z.basis==='총액만'?'exAmber':''}">${z.basis==='총액만'?'총액만':'하위 합계 일치'}</b>`:''
+function render(){
+ const q=norm($('exQuery').value),f=$('exFilter').value
+ let rows=list.filter(d=>(f==='all'||(f==='pending'?!d.ext:f==='ok'?d.ext:d.ext?.parts.some(p=>p.split?.basis===f)))&&norm([d.기업,d.코드,...(d.ext?.parts||[]).map(p=>p.name),...d.h.map(r=>r[0])].join(' ')).includes(q))
+ $('exN').textContent=rows.length+'개사'
+ $('exList').innerHTML=rows.map(d=>`<button class="exRow" data-code="${d.코드}"><div><strong>${esc(d.기업)}</strong><small>${d.코드}　${d.ext?d.ext.parts.length+'개 사업부':''}</small><b>${d.ext?methods[d.ext.method]:''}</b></div><div>${d.ext?d.ext.parts.map(p=>`<span><div>${esc(p.name)}${badge(p.split)}</div><em>${money(p.amount)}</em></span>`).join(''):reason(d)}</div><div>${d.h.map(([n,v])=>`<span><div>${esc(n)}</div><em>${money(v)}</em></span>`).join('')||'자료 없음'}</div></button>`).join('')||'조건에 맞는 기업이 없습니다.'
+}
+$('exList').onclick=ev=>{
+ const d=list.find(d=>d.코드===ev.target.closest('button')?.dataset.code)
+ if(!d)return
+ const b=d.ext
+ let html=d.접수번호?`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${d.접수번호}" target="_blank" rel="noopener">DART 원문 ↗</a>　`:''
+ if(b)html+=`${esc(b.section)} · ${b.table} · ${methods[b.method]}<p>외부매출 합계 <b>${exact(b.total)}원</b>　전사 누적 ${exact(b.total-b.delta)}원　차이 ${exact(b.delta)}원</p><div class="exNote">하위 합계 일치는 금액 대조 결과입니다. 각 하위 항목의 내부거래 제외 여부는 별도 확인이 필요합니다.</div>`+b.parts.map(p=>{
+ const z=p.split
+ return `<div class="exBox"><strong>${esc(p.name)}　${exact(p.amount)}원</strong>${badge(z)}<div>${p.direct?'공시 금액 '+b.table+':'+p.direct[0]:'총매출 '+exact(p.gross[1])+'원 ('+p.gross[0]+') − 내부거래 '+exact(Math.abs(p.internal[1]))+'원 ('+p.internal[0]+')'}</div>${z?`<p>${esc(z.section)} · ${z.status} · ${esc(z.axis)}</p>${z.children.map(x=>`<div>${esc(x.name)}　${exact(x.amount)}원　<small>${esc(x.cells.join(', '))}</small></div>`).join('')}<b>하위 합계 ${exact(z.sum)}원　대조액 ${exact(z.amount)}원　차이 ${exact(z.sum-z.amount)}원</b>${z.basis==='총액만'?'<div class="exAmber">총매출 기준입니다. 외부매출로 배분하지 않았습니다.</div>':''}`:'<div class="exNote">하위 항목 미확정</div>'}</div>`
+ }).join('')
+ else html+=reason(d)
+ modal(d.기업+' · 외부매출',html)
+}
+function route(){
+ const on=['','#external'].includes(location.hash)
+ document.body.classList.toggle('strict',on)
+ if(on)render()
+ if(location.hash==='#original')document.body.classList.add('overview')
+ if(on||location.hash==='#original')window.scrollTo(0,0)
+}
+$('exQuery').oninput=$('exFilter').onchange=render
+window.addEventListener('hashchange',route);route()
+})()
+</script>

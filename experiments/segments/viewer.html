@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사업부 매출 검증 · DART 2026 Q3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#182c43;font:14px/1.55 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}header{background:#122940;color:white}main,.bar{width:min(1360px,95%);margin:auto}.bar,.line,button{display:flex;align-items:center;justify-content:space-between;gap:10px}.bar{padding:17px 0}.bar strong{font-size:17px}.logo{color:#63e2c0;margin-right:12px}h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-1px}h2{font-size:22px}h3{font-size:16px}.intro{margin:22px 0 15px}.cards,.layout,.proof{display:grid;gap:15px;grid-template-columns:repeat(4,1fr)}.cards>div,aside,article{background:white;border:1px solid #dce5ec;border-radius:14px;padding:18px}.cards b{font-size:27px;display:block}.cards>div{padding:13px 19px}.layout{grid-template-columns:275px minmax(0,1fr);margin:16px 0 35px}article{padding:23px}small,.muted,.cards span{font-size:12px;color:#546880}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #d4dfe9;border-radius:7px;cursor:pointer;padding:8px 11px}input,select{width:100%;margin-top:9px}input{cursor:text}button:hover,tbody tr:hover{background:#f1f6fa}#list{max-height:630px;overflow:auto;margin-top:12px}#list button{width:100%;border:0;text-align:left;padding:11px 8px}#list small{display:block}#list .active,.active td{background:#e5f6f3;color:#006853}.tag{display:inline-block;font-size:12px;padding:3px 8px;border-radius:6px;background:#eaf1fb;color:#335789;margin:2px}.ok{background:#def6ed;color:#00644c}.warn{background:#fff1d9;color:#904a03}.right{text-align:right}.scroll{overflow:auto;max-height:370px}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}td,th{padding:12px 10px;border-bottom:1px solid #e5ebf0}th{background:#f5f8fb;color:#526780;font-size:12px;position:sticky;top:0}#segments tr{cursor:pointer}#segments td:first-child{font-weight:bold}#segments td:nth-child(3){white-space:normal;min-width:120px}.sep{margin:16px 0 10px}.proof{grid-template-columns:1fr 1.35fr;margin:15px 0}.proof>div{background:#f6f8fb;padding:15px;border-radius:10px;min-width:0;overflow-wrap:anywhere}.proof p{margin:7px 0}.proof small{display:block}.proof h3{margin-bottom:10px}details{border:1px solid #dee6ed;border-radius:9px;padding:12px}summary{cursor:pointer;font-weight:bold}details table{font-size:12px;margin-top:10px}details td{border:1px solid #e1e6ed;max-width:310px;white-space:normal;min-width:85px;text-align:center;padding:6px}td.hit{background:#007762;color:white;font-weight:bold}#pending{margin-top:10px;width:100%;justify-content:center}#pending[aria-pressed=true]{background:#fff1d9;border-color:#db984a}#mode{color:#bcd2e3;font-size:13px}#detail{margin-top:19px}.line{flex-wrap:wrap}
+@media(max-width:850px){.layout,.proof{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr;gap:7px}.cards>div,article,aside{padding:12px}#list{max-height:150px}.bar{flex-wrap:wrap}h1{font-size:22px}.intro{margin:12px 0}}
+</style>
+<header><div class="bar"><strong><span class="logo">▂ ▅ ▇</span>DART &nbsp; / &nbsp; ETF 데이터 수집</strong><span id="mode"></span></div></header>
+<main>
+<div class="line intro"><h1>사업부 매출 검증</h1><b>2026년 3분기 &nbsp; · &nbsp; 1~9월 누적</b></div>
+<div class="cards" id="cards"></div>
+<div class="layout"><aside><div class="line"><h3>기업 목록</h3><small id="count"></small></div>
+<input type="search" id="search" aria-label="기업 검색" placeholder="기업명 또는 종목코드">
+<select id="themes" aria-label="테마 선택"></select>
+<button id="pending" aria-pressed="false">검토 대기 기업만 보기</button>
+<div id="list"></div></aside>
+<article id="view"></article></div></main>
+<script>
+const data=/*SNAPSHOT*/null;
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const companies=data.companies,rows=companies.flatMap(c=>c.segments),reviews=companies.flatMap(c=>c.review);
+const status={XBRL_MATCH:'XBRL 일치',XML_ONLY:'XML 단독',SINGLE_SEGMENT:'단일 부문',UNVERIFIED:'금액 미확정',XBRL_MISMATCH:'금액 불일치'};
+const basis={including_intersegment:'내부거래 포함',external:'외부 고객',net:'순액',reported:'공시 기준',net_interest:'순이자손익'};
+const tag=(s,cls='')=>'<span class="tag '+cls+'">'+esc(s)+'</span>';
+const num=x=>x==null?'—':x.toLocaleString('ko-KR'),won=x=>x==null?'미확정':num(x)+'원';
+let selected=companies[0],idx=0,only=false,exact=false;
+$('mode').textContent=data.live?'API 실행 결과':'오프라인  ·  기존 테마 판정 재사용';
+const n=key=>companies.filter(c=>c.reason===key).length;
+const linked=rows.filter(r=>r.matches.length).length,unmatched=reviews.filter(r=>r.stage==='theme').length;
+$('cards').innerHTML=[
+ ['수집 기업',companies.length+'개','XBRL '+n('xbrl')+' · XML '+n('xml_rule')+' · 단일 '+n('단일부문 명시')+' · 기타 '+(companies.length-n('xbrl')-n('xml_rule')-n('단일부문 명시'))],
+ ['금액 확인',rows.filter(r=>r.amount_krw!=null).length+' / '+rows.length,'XBRL 일치 '+rows.filter(r=>r.status==='XBRL_MATCH').length+'건'],
+ ['테마 매칭',linked+'개 부문',data.themes.length+'개 테마 중 복수 연결 포함 '+rows.flatMap(r=>r.matches).length+'건'],
+ ['검토 대기',reviews.length+'건','추출·검산 '+(reviews.length-unmatched)+' · 테마 '+unmatched]
+].map(([a,b,c])=>'<div>'+a+'<b>'+b+'</b><span>'+c+'</span></div>').join('');
+$('themes').innerHTML='<option value="">전체 테마</option>'+data.themes.map(t=>'<option>'+esc(t)+'</option>').join('');
+function matches(r){return !$('themes').value||r.matches.some(m=>m.theme===$('themes').value)}
+function render(reset=false){
+ const q=$('search').value.trim().toLowerCase();
+ const visible=companies.filter(c=>(c.company+' '+c.code).toLowerCase().includes(q)&&(!only||c.review.length)&&(!$('themes').value||c.segments.some(matches)));
+ if(!visible.includes(selected)) {selected=visible[0];reset=true}
+ $('count').textContent=visible.length+' / '+companies.length;
+ $('list').innerHTML=visible.map((c,i)=>'<button class="'+(selected===c?'active':'')+'"><span><b>'+esc(c.company)+'</b><small>'+esc(c.code)+'</small></span>'+(c.review.length?tag('대기 '+c.review.length,'warn'):tag('완료','ok'))+'</button>').join('');
+ Array.from($('list').children).forEach((b,i)=>b.onclick=()=>{selected=visible[i];render(true)});
+ const c=selected;
+ if(!c){$('view').textContent='조건에 맞는 기업이 없습니다.';return}
+ if(reset) idx=Math.max(0,c.segments.findIndex(r=>matches(r)&&(!only||c.review.some(v=>v.target===r.cell_id))),0);
+ if(reset&&c.segments.length&&!matches(c.segments[idx]))idx=c.segments.findIndex(matches);
+ const amount=x=>x==null?'—':exact?num(x):num(Math.round(x/1e8*100)/100);
+ $('view').innerHTML='<div class="line"><div><h2>'+esc(c.company)+' '+tag(c.scope==='consolidated'?'연결':'별도')+'</h2><small>'+esc(c.code)+' · 접수번호 '+esc(c.receipt)+'</small></div><div class="right"><small>재무제표 '+esc(c.metric)+'</small><h3>'+won(c.statement_krw)+'</h3></div></div>'+
+ '<div class="line sep"><h3>사업부별 '+esc(c.metric)+'</h3><button id="unit">단위 변경 · 현재 '+(exact?'원':'억 원')+'</button></div>'+
+ '<div class="scroll"><table><thead><tr><th>사업부</th><th class="right">'+esc(c.metric)+'</th><th>연결 테마</th><th>금액 검증</th></tr></thead><tbody id="segments">'+
+ c.segments.map((r,i)=>'<tr tabindex="0" class="'+(idx===i?'active':'')+'"><td>'+esc(r.segment)+'</td><td class="right">'+amount(r.amount_krw)+'</td><td>'+(r.matches.map(m=>tag(m.theme,m.theme===$('themes').value?'ok':'')).join('')||tag(r.amount_krw==null?'—':'검토 대기','warn'))+'</td><td>'+tag(status[r.status]||r.status,r.amount_krw==null?'warn':'ok')+'</td></tr>').join('')+
+ '</tbody></table></div><p class="muted sep">'+(c.segments.some(r=>r.basis==='including_intersegment')?'내부거래가 포함돼 부문 합계와 재무제표 금액이 다를 수 있습니다. ':'')+'테마별 금액은 배분하지 않습니다.</p><div id="detail"></div>';
+ $('unit').onclick=()=>{exact=!exact;render()};
+ Array.from($('segments').children).forEach((tr,i)=>{
+ tr.onclick=()=>{idx=i;for(const row of $('segments').children)row.className=row===tr?'active':'';detail()};
+ tr.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();tr.onclick()}}
+ });
+ detail()
+}
+function detail(){
+ const c=selected,r=c.segments[idx];
+ if(!r){$('detail').textContent=c.review.map(v=>v.reason).join(' · ')||c.reason;return}
+ const [,tid,addr]=r.cell_id.split(':');
+ const pending=c.review.filter(v=>v.target===r.cell_id||v.target===c.receipt);
+ $('detail').innerHTML='<h3>'+esc(r.segment)+' &nbsp; '+tag(basis[r.basis]||r.basis)+pending.map(v=>tag(v.reason==='UNVERIFIED'?'원문 금액 미확정':v.reason,'warn')).join('')+'</h3>'+
+ '<div class="proof"><div><h3>금액 근거</h3><small>XML 원문 '+esc(r.raw)+' × '+num(r.scale)+'원</small><p><b>'+won(r.amount_krw)+'</b></p><small>XBRL 대조 금액</small><p>'+ (r.xbrl_krw==null?'대조값 없음':won(r.xbrl_krw))+'</p><small>차이 &nbsp; '+(r.diff_krw==null?'—':won(r.diff_krw))+'</small></div><div><h3>테마 매칭 근거</h3>'+
+ (r.matches.map(m=>'<p>'+tag(m.theme)+' '+tag(({direct:'직접',partial:'일부',indirect:'간접'})[m.relation]||m.relation,'ok')+' '+esc(m.reason)+'</p><small>'+esc(m.evidence)+'</small>').join('')||(r.amount_krw==null?'금액 확인 후 매칭합니다.':'사업부와 테마를 연결할 근거가 부족합니다.'))+
+ '</div></div><details id="source"><summary>XML 원문 표 보기 &nbsp; '+esc(tid+' · '+addr)+'</summary><div class="scroll" id="grid"><table>'+c.tables[tid].map(row=>'<tr>'+row.map(([a,t,h,w])=>'<td rowspan="'+h+'" colspan="'+w+'" class="'+(a===addr?'hit':'')+'">'+esc(t)+'</td>').join('')+'</tr>').join('')+'</table></div></details>';
+ $('source').ontoggle=()=>{if($('source').open){const g=$('grid'),el=g.querySelector('.hit');g.scrollLeft=el.getBoundingClientRect().left-g.getBoundingClientRect().left+g.scrollLeft-g.clientWidth/2+el.offsetWidth/2;g.scrollTop=el.getBoundingClientRect().top-g.getBoundingClientRect().top+g.scrollTop-g.clientHeight/2}}
+}
+$('search').oninput=$('themes').onchange=()=>render(true);
+$('pending').onclick=()=>{only=!only;$('pending').setAttribute('aria-pressed',only);render(true)};
+render(true)
+</script></html>

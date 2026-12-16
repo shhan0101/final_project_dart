@@ -1,0 +1,118 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CJ | A·B·C·D 및 한경 정답 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172e47;background:#f3f6fa;font:14px/1.45 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}header,nav,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#102943;color:white;padding:17px 3vw}strong{font-size:26px}header span{color:#b9cee3}button,select,a{cursor:pointer;font:inherit;border:1px solid #cfdbe7;background:white;color:#24405d;border-radius:7px;padding:7px 12px;text-decoration:none}button:hover,a:hover{border-color:#3277c5}main{margin:18px 3vw}nav{margin:12px 0}nav div{display:flex;gap:4px;flex-wrap:wrap}button.on{background:#1857a3;border-color:#1857a3;color:white}.push{margin-left:auto}article{overflow:auto;max-height:calc(100dvh - 206px);min-height:380px;border-radius:10px;border:1px solid #d2dce8;background:white}table{width:100%;table-layout:fixed;min-width:960px;border-spacing:0}th,td{background:white;padding:9px 14px;text-align:right;border-right:1px solid #dfe6ee;border-bottom:1px solid #dfe6ee;overflow-wrap:anywhere}th:first-child{text-align:left;width:23%;position:sticky;left:0;z-index:1}thead th{position:sticky;top:0;z-index:3;background:#f8fafc;text-align:center;padding:13px 4px;font-size:15px;box-shadow:inset 0 3px var(--c,#a5b4c3)}thead th:first-child{z-index:4;padding-left:16px}small{display:block;font-weight:400;color:#597088;font-size:12px;margin-top:3px}b{font-size:15px}i{display:inline-block;background:var(--c);color:white;padding:2px 7px;border-radius:5px;font-style:normal;margin-right:6px}td:last-child,thead th:last-child{background:#e9f8f2;color:#00654f;border-right:none}td{font-size:16px}tr.row{cursor:pointer}tr.row:hover>*{background:#e3efff}.group th{background:#dfeaf6;color:#153e6a;padding:8px 14px}.group a{float:right;font-size:12px;padding:2px 9px}.sum>*{font-weight:650;background:#f5f8fd}.warn{background:#fff1dc!important;color:#a34200}.muted{color:#95a6b9;font-size:13px}section{font-size:13px;color:#4a637c;margin:10px 0}em{font-style:normal;color:#a34200;font-weight:bold}dialog{width:min(770px,95vw);border:0;border-radius:14px;padding:23px;color:inherit}dialog::backdrop{background:#10294380}pre{white-space:pre-wrap;font:inherit;overflow-wrap:anywhere;background:#f3f7fc;padding:12px}iframe{width:100%;height:calc(100dvh - 76px);border:0}h2{margin:0 0 16px}@media(max-width:1180px){main{margin:10px}th,td{padding:8px}nav{gap:5px}button,select{padding:6px}thead th{font-size:13px}}
+</style><header><strong>CJ</strong><b>사업부 매출 비교</b><span>001040　|　2026년 1–9월 누적</span><a id="trialLink" hidden href="/?view=trial">탐색 비교</a><a id="companyLink" class="push" href="/?view=company">회사별 합산 검산</a><button id=legacy>한경 분기별 원본 보기</button></header>
+<main><nav><div id=tabs></div><select id=mode class=push><option value=all>전체 항목</option><option value=diff>금액 차이만</option><option value=coverage>추출 범위 차이만</option><option value=hk>한경 수록 항목</option></select><select id=unit><option value=1>백만원</option><option value=100>억원</option></select></nav>
+<section>한경과는 내부거래 차감 전 총매출을 비교합니다. <em id=gap></em> <span class=push>행 클릭 시 근거 표시　·　— 미수록　·　미확인 = 금액 없음</span></section>
+<article><table><thead id=head></thead><tbody id=rows></tbody></table></article>
+<section>하위 금액은 회사별 공시 기준입니다. 그룹 외부매출로 확정되지 않았습니다. B에는 중복되는 분류와 합계가 있어 전체 소계를 생략했습니다. 한경 미수록 항목은 오답으로 처리하지 않습니다.</section></main>
+<iframe hidden title="한경 분기별 원본"></iframe><dialog><button style="float:right" onclick="this.parentNode.close()">닫기</button><h2></h2><div></div></dialog>
+<script>
+const data=/*PAYLOAD*/;
+const $=s=>document.querySelector(s),P=data.p,H=data.h,labels=['A · Python','B · Luna 전체','C · Luna 사업부별','D · C + Python 검산','한경 정답 · FS-Q']
+let active=-1,details=[]
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const fmt=x=>(x/Number($('#unit').value)).toLocaleString('ko-KR',{maximumFractionDigits:4})
+const delta=x=>(x>0?'+':'')+fmt(x)
+function draw(){
+const mode=$('#mode').value
+details=[]
+$('#tabs').innerHTML=['전체 4개',...P.map(p=>p.b.사업부)].map((n,i)=>`<button class="${active===i-1?'on':''}" onclick="active=${i-1};draw()">${n}</button>`).join('')
+$('#gap').textContent=`미디어 하위 소계 D − C　${delta(P[3].total-P[3].subtotal)}${$('#unit').selectedOptions[0].text}`
+let out='',count=0
+function group(name,i){
+out+=`<tr class=group><th colspan=6>${i!=null?`<a href="/find_CJ.html#${i}-0" target="_blank">공시 근거 ↗</a>`:''}<b>${esc(name)}</b></th></tr>`
+}
+function row(name,values,sources,sub='',sum=false,notes=[]){
+let nums=values.filter(x=>typeof x==='number'),diff=new Set(nums).size>1
+if(mode==='diff'&&!diff||mode==='hk'&&!sources[4]||mode==='coverage'&&(!sources[1]===!sources[2]))return
+let id=details.push({name,sources,values})-1
+count++
+out+=`<tr class="row ${sum?'sum':''}" tabindex=0 data-id="${id}"><th>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</th>${values.map((x,k)=>{
+const ref=values[4]??values[3],bad=typeof x==='number'&&typeof ref==='number'&&x!==ref
+return `<td class="${bad?'warn':''}">${x==null?`<span class=muted>${sources[k]?'미확인':'—'}</span>`:fmt(x)}${bad?`<small>${values[4]!=null?'한경':'D'} 대비 ${delta(x-ref)}</small>`:notes[k]?`<small>${esc(notes[k])}</small>`:''}</td>`}).join('')}</tr>`
+}
+const selected=P.map((p,i)=>i).filter(i=>active<0||active===i)
+function block(title,i,fn){
+let before=out,n=count
+group(title,i);fn()
+if(n===count)out=before
+}
+block('사업부별 총매출 · 내부거래 차감 전',null,()=>{
+for(let i of selected){
+let p=P[i],{a,b,hk}=p
+row(b.사업부,[a.gross[1]/1e6,b.총매출,p.총매출,p.총매출,H[hk].amt],[a,b.근거,p.품목,p.품목,H[hk]],`한경 ${hk}행`,true)
+}})
+block('하위 항목 소계 · C 응답과 D 재계산 비교',null,()=>{
+for(let i of selected){
+let p=P[i]
+row(p.b.사업부,[null,null,p.subtotal,p.total,null],[null,null,p.c.check,p.items.map(x=>[x.하위사업,x.백만원,x.D근거셀]),null],`B ${p.b.하위목록.length}행　 C·D ${p.items.length}행`,true,['','중복 포함', '',p.subtotal!==p.total?'소계 수정':'검산 일치'])
+}})
+for(let i of selected){
+let p=P[i],{a,b,c,items,links}=p,B=b.하위목록
+block(`${i+1}　${b.사업부}`,i,()=>{
+for(let [name,v,y,z] of [['내부거래 차감액',-a.internal[1]/1e6,b.내부매출차감액,p.내부차감],['순매출',a.amount/1e6,b.순매출,p.순매출]]){
+row(name,[v,y,z,z,null],[a,b.근거,{총매출:p.총매출,내부차감:p.내부차감,순매출:p.순매출},c.check,null],'',true)
+}
+function item(k,t){
+let x=B[k],y=c.rows[t],d=items[t]
+let name=(d?.하위사업||x.하위사업).split('(')[0].split(/—(?!(入|입장|컨세션|광고|기타|가공상품|농산물|수산물|축산물|제품))/)[0]
+if(name==='멀티플렉스 운영'||name==='상품군')name=(d?.하위사업||x.하위사업)
+let company=(d?.회사||x.회사).replaceAll('(주)','')
+row(name,[null,x?.매출,y?.amount,d?.백만원,null],[null,x,y,d,null],company,false,['',i===1&&t===1?'식품에 기재':'',d?.C표,d?.D근거셀])
+}
+function company(name,start,end,h){
+const idx=Array.from({length:end-start+1},(_,j)=>start+j),ts=idx.map(k=>links.indexOf(k))
+const list=[idx.map(k=>B[k]),ts.map(t=>c.rows[t]),ts.map(t=>items[t])]
+row(name+' 소계',[null,...list.map((xs,m)=>xs.reduce((s,x)=>s+x[['매출','amount','백만원'][m]],0)),H[h].amt],[null,...list,H[h]],`하위 ${idx.length}행 합산 · 한경 ${h}행`,true)
+}
+B.forEach((x,k)=>{
+item(k,links.indexOf(k))
+if(i===0&&k===15)company('CJ푸드빌',13,15,13)
+if(i===2&&k===5)company('CJ올리브영',4,5,17)
+})
+links.forEach((k,t)=>{if(k===null)item(-1,t)})
+if(i===2)for(let h of [16,18])row(H[h].name,[null,null,null,null,H[h].amt],[null,null,null,null,H[h]],h===16?'한경 16행 · 17행과 동일 금액, 별도 표시':'한경 18행')
+})
+}
+$('#rows').innerHTML=out||'<tr><th colspan=6>조건에 해당하는 행이 없습니다.</th></tr>'
+$('article').scrollTo(0,0)
+}
+$('#head').innerHTML='<tr><th>비교 항목<small>사업부 / 회사·하위 사업</small></th>'+['Python','Luna 전체','Luna 사업부별','C + Python','한경 정답'].map((n,i)=>`<th style="--c:${['#49627f','#275bbb','#7547ac','#b25619','#08755f'][i]}">${i<4?`<i>${'ABCD'[i]}</i>`:''}${n}<small>${['사업부만 추출','공시 전체 1회','A 기준 · 4회','C 재검산 · 추가 0행','FS-Q · 1~3분기 합'][i]}</small></th>`).join('')+'</tr>'
+function show(e){
+let tr=e.target.closest('.row');if(!tr)return
+let {name,sources,values}=details[tr.dataset.id]
+$('dialog h2').textContent=name
+$('dialog div').innerHTML=sources.map((x,i)=>`<b>${labels[i]}　${values[i]==null?'':fmt(values[i])+$('#unit').selectedOptions[0].text}</b><pre>${x?esc(typeof x==='string'?x:JSON.stringify(x,null,2)):'— 미수록'}</pre>`).join('')
+$('dialog').showModal();$('dialog').scrollTop=0
+}
+$('#rows').onclick=show
+$('#rows').onkeydown=e=>{if(e.key==='Enter')show(e)}
+$('#mode').onchange=$('#unit').onchange=draw
+$('#legacy').onclick=()=>{
+let f=$('iframe')
+if(!f.srcdoc)f.srcdoc=data.old
+$('main').hidden=f.hidden;f.hidden=!f.hidden
+$('#legacy').textContent=f.hidden?'한경 분기별 원본 보기':'5열 비교로 돌아가기'
+}
+draw()
+</script>
+<!--COMPANY-->
+<style>#companies{overflow-x:auto}#companies td:last-child{color:inherit;background:#f5f8fc}#companies th:not(:first-child){text-align:right;padding-right:14px}#companies a{border:none;color:#1857a3;padding:0;font-size:14px}#companies h3{margin-top:26px}</style>
+<script>
+if($('#trial')){
+ $('#trialLink').hidden=false
+ if(new URLSearchParams(location.search).get('view')==='trial'){
+ $('main').hidden=true;$('#trial').hidden=false;$('#legacy').hidden=true;$('#trialLink').href='/?view=abcd';$('#trialLink').textContent='5열 비교';document.title='CJ | 탐색 비교'
+ }
+}
+const byCompany=new URLSearchParams(location.search).get('view')==='company'
+$('#companies').hidden=!byCompany
+if(byCompany){
+ $('main').hidden=true
+ $('#legacy').hidden=true
+ $('#companyLink').href='/?view=abcd'
+ $('#companyLink').textContent='A·B·C·D 및 한경 비교'
+ document.title='CJ | 회사별 합산 검산'
+}
+</script></html>

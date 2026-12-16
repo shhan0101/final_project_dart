@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>사업부 매출 비교 | 본회사 별도 · 에픽</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#172b40;font:14px/1.55 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}header{background:#112940;color:white}header div,main{width:min(1420px,95%);margin:auto}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header div{padding:18px 0}h1,h2,p{margin:0}h1{font-size:21px}h2{font-size:24px}a{color:#1264ab;text-decoration:none;font-weight:bold}header a{color:#b5f2e5}button,input,select{cursor:pointer;color:inherit;border:1px solid #d9e2ec;border-radius:8px;background:white;padding:10px;font:inherit}input{cursor:text;width:100%}button:hover,a:hover{color:#008274}button.active{border-color:#128376;background:#e9f8f5;color:#006e60}main{padding:18px 0}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}.cards button{text-align:left;padding:12px 18px}.cards b{display:block;font-size:26px}.layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:16px}aside,article{background:white;border:1px solid #dae3eb;border-radius:12px;padding:16px}article{padding:24px;min-width:0}small,.muted{font-size:13px;color:#596e83}#list{max-height:56vh;overflow:auto}#list button{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;border:1px solid transparent;padding:10px 7px}#list button.active{border-color:#128376}#list span{max-width:68%}#list small{display:block}#list em{font-size:12px;font-style:normal}#list em.y{color:#007c69}#count{padding:9px 1px}.totals{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 12px;gap:10px}.totals div{background:#f1f5fa;border-radius:9px;padding:15px}.totals div:first-child{background:#e6f6f2;color:#006959}.totals b{display:block;font-size:clamp(16px,1.5vw,23px)}.notice{background:#fff6e3;color:#79520d;border-radius:7px;padding:12px 15px;margin:12px 0 22px}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:13px 10px;border-bottom:1px solid #e3e9f0;text-align:right}th{background:#f4f7fa;font-size:13px}td:first-child,td:nth-child(3),th:first-child,th:nth-child(3){text-align:left}td small{display:block}td:last-child{color:#98601b}section{overflow:auto;margin:10px 0 18px}.tag{background:#ecf2fc;color:#235b93;border-radius:5px;font-size:13px;padding:5px 9px}summary{cursor:pointer}details{margin-top:20px;border-top:1px solid #e0e8ef;padding-top:14px}select{max-width:100%}aside select{width:100%;margin-top:7px}@media(max-width:900px){.layout{grid-template-columns:1fr}#list{max-height:155px}.cards{grid-template-columns:repeat(3,1fr);gap:5px}.cards button,article{padding:10px}.totals{grid-template-columns:1fr}.totals div{padding:8px}.totals b{display:inline;margin-left:10px}}
+</style>
+<header><div><h1>사업부 매출 비교　<span style="color:#89dac9">DART × 에픽</span></h1><span>코스피 200 표본　·　2026년 1–9월 누적　　<a href="comparison.csv" download>전체 비교 CSV ↓</a></span></div></header>
+<main><div class="cards" id="cards"></div><div class="layout"><aside><input id="search" placeholder="기업명 또는 종목코드 검색" aria-label="기업 검색"><select id="filter" aria-label="에픽 비교 결과"><option value="">에픽 비교 전체</option><option>전 행 일치</option><option>금액 차이 포함</option><option>명칭·분류 차이</option><option>비교 보류</option></select><div id="count" class="muted"></div><div id="list"></div></aside>
+<article><div class="row"><div id="heading"></div><select id="unit" aria-label="금액 단위"><option value="1000000">백만원</option><option value="100000000">억원</option><option value="1">원</option></select></div><div id="detail"></div></article></div></main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),esc=s=>String(s??'—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let sel=data.find(x=>x.code==='005300')||data[0],mode=0
+const stats=[['전체 기업',x=>true],['부문별 검산',x=>x.status==='부문별 검산'],['대체 후보',x=>x.status==='대체 후보'],['단일부문',x=>x.status==='단일부문'],['미확정',x=>x.status==='미확정']]
+function draw(){
+ $('cards').innerHTML=stats.map(([name,test],i)=>'<button class="'+(i===mode?'active':'')+'" onclick="change('+i+')">'+name+'<b>'+data.filter(test).length+'</b></button>').join('')
+ let q=$('search').value.trim().toLowerCase(),f=$('filter').value
+ let arr=data.filter(x=>stats[mode][1](x)&&(!f||f===x.score)&&(x.name+x.code).toLowerCase().includes(q))
+ if(!arr.includes(sel))sel=arr[0]
+ $('count').textContent=arr.length+'개사 · 기업을 선택하세요'
+ $('list').innerHTML=arr.map((x,i)=>'<button class="'+(x===sel?'active':'')+'" data-id="'+x.code+'"><span><strong>'+esc(x.name)+'</strong><small>'+x.code+'</small></span><em class="'+(x.status==='부문별 검산'?'y':'')+'">'+x.status+'</em></button>').join('')
+ $('heading').innerHTML=sel?'<h2>'+esc(sel.name)+' <small>'+sel.code+'</small></h2><span class="muted">'+sel.status+'　·　'+sel.score+'</span>':'해당 기업 없음'
+ if(!sel){$('detail').innerHTML='<p class="notice">현재 조건에 맞는 회사가 없습니다. <button onclick="change(0)">전체 보기</button></p>';return}
+ let x=sel,u=+$('unit').value,fmt=v=>v==null?'—':(v/u).toLocaleString('ko-KR',{maximumFractionDigits:u===1?0:2})
+ let msg={'연결 근접':'에픽 전사 매출은 연결 기준에 가깝습니다. 별도와의 금액 차이만으로 추출 오류를 판단할 수 없습니다.','양쪽 근접':'에픽 전사 매출이 별도와 연결 양쪽에 근접합니다.','별도 근접':'에픽 전사 매출이 별도 기준에 가깝습니다.','판단 유보':'전사 매출만으로 에픽 기준을 판단하기 어렵습니다.'}[x.basis]
+ $('detail').innerHTML='<div class="totals">'+[['본회사 별도',x.total],['에픽 전사',x.et],['연결 · 기준 확인용',x.ct]].map(([l,v])=>'<div>'+l+'<b>'+fmt(v)+'</b></div>').join('')+'</div><div class="notice">'+msg+'</div>'+
+ '<div class="row"><b>사업부별 매출액</b><span class="tag">'+x.score+'</span></div>'+
+ (x.status==='대체 후보'?'<p class="notice">공식 사업부 미확정 · 본회사 제품·서비스 등 대체 분류입니다. <a href="alternatives.csv" download>후보 CSV ↓</a></p>':x.status==='부문별 검산'?'':'<p style="margin-top:10px">'+(x.status==='단일부문'?'별도 공시에서 단일부문으로 확인했습니다.':'본회사 사업부별 금액을 확정하지 못했습니다.')+' 에픽 행은 참고용입니다.</p>')+
+ '<section><table><thead><tr><th>공시 사업부</th><th>별도 매출</th><th>에픽 사업부</th><th>에픽 매출</th><th>별도 − 에픽</th><th>판정</th></tr></thead><tbody>'+
+ x.rows.map(([a,v,k,b,w,r])=>'<tr><td>'+esc(a)+(k?'<small>'+esc(k)+'</small>':'')+'</td><td>'+fmt(v)+'</td><td>'+esc(b)+'</td><td>'+fmt(w)+'</td><td>'+fmt(v==null||w==null?null:v-w)+'</td><td>'+r+'</td></tr>').join('')+'</tbody></table></section>'+
+ '<p class="muted">별도 손익계산서 '+esc(x.source)+'　'+esc(x.note)+'</p><br><div class="row"><a target="_blank" href="../../../../input/'+x.n+'/'+x.n+'.xml">DART 원문 XML ↗</a><a href="../../../epic_excel/'+x.code+'.xlsx" download>에픽 원본 엑셀 ↓</a></div>'+
+ '<details class="muted"><summary>판정 기준과 한계</summary>전사 기준은 에픽 FS-Q 세 분기 전사 매출 합과 별도·연결 매출 간 차이가 각각 0.1% 이내인지로 추정합니다. 사업부별 기준과는 다를 수 있습니다. 공시 명칭과 에픽 행이 일대일로 대응되고 모든 금액이 공시 대비 0.1% 이내일 때만 전 행 일치입니다. 대응이 모호한 행은 별도로 표시합니다. 미배분액은 검산에만 포함합니다. 대시는 비교값이 없다는 뜻입니다.</details>'
+ if(x.previous!==x.status){
+  let info=document.createElement('div');info.className='tag';info.textContent=x.previous+' → '+x.status+'　'+x.note
+  $('detail').prepend(info)
+ }
+ if(x.audit){
+  const box=document.createElement('div')
+  box.style.cssText='background:#e6f6f2;padding:14px;margin-bottom:14px;border-radius:8px'
+  box.innerHTML='<b>미확정 사유 · '+esc(x.reason)+'</b><p>'+esc(x.audit)+'</p><small>검토 메모 단위는 별도 표기 없으면 백만원입니다. 자동 판정에는 미반영했습니다.</small>　<a href="audit.csv" download>검토 목록 ↓</a>'
+  $('detail').prepend(box)
+ }
+}
+function change(i){mode=i;$('search').value='';$('filter').value='';draw();$('list').scrollTop=0}
+$('list').onclick=e=>{let b=e.target.closest('button');if(b){sel=data.find(x=>x.code===b.dataset.id);draw()}}
+$('search').oninput=()=>{mode=0;draw()};$('filter').onchange=draw;$('unit').onchange=draw;draw()
+</script></html>
