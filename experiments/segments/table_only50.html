@@ -1,0 +1,137 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사업부 매출표 검토 · 2026.09 누적</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#172942;font:14px/1.55 'Malgun Gothic',sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#102841;color:white;padding:17px 2vw}header b{font-size:19px}header span{color:#9ee9d9;margin-left:auto}
+.workspace{display:grid;grid-template-columns:238px minmax(0,1fr);gap:18px;padding:16px 2vw}
+aside{position:sticky;top:12px;height:calc(100dvh - 105px);display:flex;flex-direction:column;gap:8px}
+#controls{display:flex;align-items:center;justify-content:space-between}
+#controls button{min-width:77px;padding:9px 6px}
+#next:enabled{background:#11304b;color:white}
+button:disabled{opacity:.45;cursor:default}
+nav{display:block;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+nav button{display:block;width:100%;text-align:left;margin:0 0 5px;padding:9px 11px;font-weight:bold}
+nav small{display:block;font-weight:normal;font-size:12px}
+nav button.active{color:#00594e;background:#def6ef;border-color:#39a490}
+#app{margin:0;min-width:0}
+#company{display:none}
+input,select,button,a{background:white;color:inherit;padding:7px 10px;border-radius:6px;border:1px solid #ccd6e2;font:inherit;text-decoration:none;cursor:pointer}button:hover,a:hover{background:#ebf4ff}
+main{margin:18px 2vw}h1{margin:0;font-size:23px}small{font-size:13px;color:#576c80}h2{font-size:16px;margin:0}
+section{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(320px,1fr);gap:16px;margin:15px 0}
+article,details{background:white;border:1px solid #dce3ec;border-radius:11px;padding:15px;min-width:0}summary{cursor:pointer;font-weight:bold}
+.scroll{overflow:auto;max-height:62vh;margin-top:12px}table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th,td{padding:7px 9px;white-space:pre-wrap;width:auto;min-width:max-content;border-right:1px solid #dee5ee;border-bottom:1px solid #dee5ee;word-break:keep-all}
+th{background:#e7eff7}td[style*="right"],td:last-child{white-space:nowrap}tr:hover td{background:#eaf9f4}
+.ref td:last-child{text-align:right}.ref td:first-child{color:#71859b;font-size:12px}.ref tr:first-child td{background:#def6ee;font-weight:bold}
+.mark{background:#daf6ea;color:#006b57;padding:5px 10px;border-radius:6px}.warn{background:#fff0cf;color:#8a4906}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.7 Consolas,'Malgun Gothic',sans-serif}.end{margin-left:auto}details{margin:10px 0}
+@media(max-width:1040px){section{grid-template-columns:1fr}header span{margin:0}}
+@media(max-width:780px),(max-height:460px){
+.workspace{display:block;padding-top:0}
+aside{height:auto;top:0;z-index:2;background:#f3f5f8;padding:8px 0;display:grid;grid-template-columns:1fr 1fr}
+aside>*{min-width:0}nav{display:none}#company{display:block}#controls{grid-column:1/-1;grid-row:1}
+#company{grid-column:1/-1}}
+dialog{width:min(1100px,96vw);border:0;border-radius:14px;color:inherit;padding:18px}
+dialog::backdrop{background:#10284199}
+dialog .scroll{max-height:73vh}dialog th{position:sticky;top:0;white-space:nowrap}
+dialog td{border-right:0;padding:7px 10px}dialog button{padding:4px 9px}
+dialog td:nth-child(3) button{color:#00594e;font-weight:bold}
+dialog tr:nth-child(even){background:#f6f8fb}
+#overview{color:#12304b;font-weight:bold}
+</style>
+<header><b>사업부 매출표 검토</b> 2026.09 누적 · 1차 선택 <span id="stats"></span></header>
+<div class="workspace"><aside><input id="q" placeholder="기업명 또는 종목코드" size="18"><select id="filter"><option>전체</option><option>합계 검산 후보 포함</option><option>전사액만 발견</option><option>강제 선택 · 검토 필요</option></select>
+<div id="controls"><button id="prev">← 이전</button><b id="idx"></b><button id="next">다음 →</button></div>
+<select id="company" aria-label="기업 선택"></select><nav id="list" aria-label="기업 목록"></nav></aside>
+<main id="app"></main></div>
+<dialog id="summary"><div class="bar"><h2>사업부 표 확인 결과 · 2026년 9월 누적</h2><button class="end" onclick="$('summary').close()">닫기 ×</button></div>
+<p id="counts"></p><small>기업명을 누르면 DART 원문과 한경을 비교할 수 있습니다. 미확인은 기존 표를 보존한 경우입니다.</small>
+<div class="scroll"><table><thead><tr><th>순번</th><th>확인 결과</th><th>기업명</th><th>1차 선택</th><th>최종 선택</th><th>후보 수</th><th>금액 확인 범위</th></tr></thead><tbody id="grid"></tbody></table></div></dialog>
+<script>
+const rows=__ROWS__, $=id=>document.getElementById(id), esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const money=v=>v==null?'—':(v/1e6).toLocaleString('ko-KR',{maximumFractionDigits:6})
+const kind=r=>!r.number?3:r.checked?1:2
+let list=[],r
+const gated=!!rows[0].status,labels={kept:'유지',reselected:'교체',unconfirmed:'미확인'}
+function overview(){
+ document.title='사업부 표 확인 결과 · 50개사'
+ const btn=document.createElement('button')
+ btn.id='overview';btn.textContent='전체 결과표';btn.onclick=()=>$('summary').showModal()
+ document.querySelector('header').prepend(btn)
+ const stats=Object.keys(labels).map(k=>labels[k]+' '+rows.filter(x=>x.status===k).length+'개사').join('  ·  ')
+ $('stats').textContent=stats
+ $('counts').textContent=stats+'  ·  추가 호출 '+rows.reduce((s,x)=>s+x.calls.length,0)+'회  ·  추가 비용 추산 $'+rows.reduce((s,x)=>s+x.gatePrice,0).toFixed(6)
+ for(const [key,label] of Object.entries(labels))$('filter').add(new Option(label,key))
+ rows.forEach((x,i)=>{
+   const tr=$('grid').insertRow()
+   tr.innerHTML='<td>'+(i+1)+'</td><td><span class="mark '+(x.status==='kept'?'':'warn')+'">'+labels[x.status]+'</span></td><td><button>'+esc(x.company)+'</button></td><td>'+x.original_number+'번 · '+x.original_table+'</td><td>'+x.number+'번 · '+x.table+'</td><td>'+x.count+'</td><td>'+(x.checked?'합계 검산 후보 포함':'전사액만 발견')+'</td>'
+   tr.querySelector('button').onclick=()=>{$('summary').close();$('q').value='';$('filter').selectedIndex=0;filter();go(i)}
+ })
+ $('summary').showModal()
+}
+$('stats').textContent=rows.length+'개사  ·  선택 '+rows.filter(x=>x.number).length+'  ·  강제 선택 '+rows.filter(x=>x.first).length+'  ·  GPT-6 Luna  $'+rows.reduce((a,b)=>a+b.price,0).toFixed(6)
+function filter(){
+ const f=$('filter')
+ list=rows.filter(x=>(!f.selectedIndex||(f.selectedIndex>3?x.status===f.value:f.selectedIndex===3?!!x.first:kind(x)==f.selectedIndex))&&(x.company+x.code).toLowerCase().includes($('q').value.trim().toLowerCase()))
+ $('company').replaceChildren(...list.map(x=>new Option(x.company+'  '+x.code+(x.first?'  · 강제 선택':''),x.code)))
+ $('list').replaceChildren(...list.map((x,i)=>{
+   const b=document.createElement('button'),sub=document.createElement('small')
+   b.textContent=x.company
+   sub.textContent=x.code+' · '+(gated?labels[x.status]+' · '+x.table:x.first?'강제 선택 · 검토 필요':$('filter').options[kind(x)].text)
+   b.append(sub);b.onclick=()=>go(i);return b
+ }))
+ go(Math.max(0,list.indexOf(r)))
+}
+function show(){
+ let i=$('company').selectedIndex;r=list[i];$('idx').textContent=(i+1)+' / '+list.length
+ $('prev').disabled=i<=0;$('next').disabled=i>=list.length-1
+ const nav=$('list'),active=nav.children[i]
+ for(const b of nav.children)b.classList.toggle('active',b===active)
+ if(active&&nav.clientHeight){
+   const y=active.getBoundingClientRect().top-nav.getBoundingClientRect().top
+   if(y<0||y+active.offsetHeight>nav.clientHeight)nav.scrollTop+=y-(nav.clientHeight-active.offsetHeight)/2
+ }
+ window.scrollTo(0,0)
+ if(!r){$('app').innerHTML='검색 결과 없음';return}
+ let ref=r.ref
+ $('app').innerHTML='<div class="bar"><h1>'+esc(r.company)+'</h1><small>'+r.market+' · '+r.code+' · '+esc(r.scope)+'</small><span class="mark '+(r.first||kind(r)>1?'warn':'')+'">'+(r.first?'최초 0번 → 강제 선택 · 검토 필요 · ':'')+(r.number?'선택 '+r.number+'번 · '+r.table+' / 후보 '+r.count+'개 · ':'0번 · ')+$('filter').options[kind(r)].text+'</span><a class="end" target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+r.receipt+'">DART 공시 ↗</a></div>'+
+ '<section><article><div class="bar"><h2>DART 원문 표</h2><select id="pick"></select><button id="reset">선택 결과로</button></div><p>전사 누적매출 '+money(r.total)+' 백만원</p><div id="view"></div></article>'+
+ '<article><h2>한경 에픽파이낸스 · FS-Q</h2><p>1~9월 누적 · 백만원</p><div class="scroll"><table class="ref"><thead><tr><th>행</th><th>항목</th><th>누적매출</th></tr></thead><tbody>'+
+ [[9,'전사 매출',ref.total],...ref.rows].map(a=>'<tr><td>'+a[0]+'</td><td>'+esc(a[1])+'</td><td>'+money(a[2])+'</td></tr>').join('')+
+ '</tbody></table></div><p><small>1~3분기 개별 금액의 합산값입니다. 빈 값이 있으면 —로 표시합니다. 사업부별 항목은 원래 순서로 표시합니다.</small></p></article></section>'+
+ '<small>검산 표시는 선택 표 안에 전사합과 맞는 해석이 있는지를 뜻합니다. 에이전트는 행·열을 지정하지 않았습니다. 후보를 바꿔 봐도 선택 결과는 유지됩니다.</small>'+
+ '<details><summary>에이전트 입력 · 사업의 개요와 현재 표</summary><pre>'+esc(r.overview)+'</pre><pre id="mask"></pre></details>'+
+ '<details><summary>선택 원본 XML · 사용량 및 출처</summary><p>입력 '+(r.usage.input_tokens+(r.first?.usage.input_tokens||0))+' · 출력 '+(r.usage.output_tokens+(r.first?.usage.output_tokens||0))+' · 추산 $'+r.price.toFixed(8)+'</p><pre>DART SHA-256 '+r.filing_sha+'\n한경 SHA-256 '+ref.sha+'\n'+esc(r.raw||'선택 없음')+'</pre></details>'
+ if(!r.number)$('pick').add(new Option('0번 · 선택 없음',0))
+ r.tables.forEach((t,j)=>$('pick').add(new Option((j+1)+'번 · '+t.tid+(j+1==r.number?' ✓ 선택':''),j+1)))
+ $('pick').onchange=view;$('reset').onclick=reset;reset()
+ if(gated){
+   const bar=document.createElement('div')
+   bar.className='bar';bar.style.marginTop='10px'
+   bar.textContent=labels[r.status]+' · '+r.original_table+' → '+r.table+(r.status==='unconfirmed'?' · 사업부 미확인, 기존 표 보존':'')
+   if(r.status==='reselected'){
+     const old=document.createElement('button')
+     old.textContent='1차 원표 보기';old.onclick=()=>{$('pick').value=r.original_number;view()}
+     bar.append(old)
+   }
+   $('app').firstElementChild.after(bar)
+ }
+}
+function reset(){$('pick').value=r.number;view()}
+function view(){
+ const n=Number($('pick').value),t=r.tables[n-1]
+ $('view').innerHTML=t?'<small>'+(n===r.number?'선택 원본':'다른 후보 미리보기')+' · 표시 단위 후보 '+esc(t.unit.join(' / ')||'미확인')+'</small><div class="scroll">'+t.html+'</div>':'선택한 표가 없습니다. 위 목록에서 후보를 확인하세요.'
+ $('mask').textContent=t?t.masked.join('\n'):''
+}
+$('q').oninput=$('filter').onchange=filter;$('company').onchange=show
+function go(i){$('company').selectedIndex=i;show()}
+function move(d){const i=$('company').selectedIndex+d;if(i>=0&&i<list.length)go(i)}
+document.addEventListener('keydown',e=>{
+ if($('summary').open)return
+ if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.target.closest('input,select,textarea,[contenteditable]'))return
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}
+})
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1)
+filter()
+if(gated)overview()
+</script></html>

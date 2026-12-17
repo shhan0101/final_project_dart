@@ -111,14 +111,14 @@ def inspect(t,cells):
             if not g.current(k) or '3개월' in title:continue
             if re.search(r'(합계|연결후금액)(?:누적)?$',title):add(k)
         if len(refs)>1:
-            grand=[k for k in refs if re.search(r'합계합계|지역합계|기업전체합계|연결후금액',head(y,pos(k)[1]))]
+            grand=[k for k in refs if re.search(r'합계합계|지역합계|기업전체합계|연결후금액|총계합계',head(y,pos(k)[1]))]
             if not grand and len(refs)==2 and any('조정' in head(y,pos(k)[1]) for k in refs):
                 if not any(k in {v for l,v in items} for k in refs):
                     formula=' + '.join(refs)
             refs=grand
     else:
         for i in g.rows:
-            if re.fullmatch(r'(?:매출총계|매출합계|총합계|총계|연결합계|합계|부문합계|부문의합계합계|계)(?:\(.*\))?(?:내수|수출|합계|소계|계)?',row(i,x).lstrip('-')):
+            if re.fullmatch(r'(?:총매출액|매출총계|매출합계|총합계|총계|연결합계|합계|부문합계|부문의합계합계|계)(?:\(.*\))?(?:내수|수출|합계|소계|계)?',row(i,x).lstrip('-')):
                 add(g.at(i,x))
         if len(refs)>1:
             refs=[k for k in refs if not row(pos(k)[0],x).endswith(('수출','내수'))]

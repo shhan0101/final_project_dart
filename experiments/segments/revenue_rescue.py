@@ -32,7 +32,8 @@ def candidates(t,key,target):
     if not SALE.search(flat(t.text)+pre):return
     if '별도기준' in pre[-40:] or '별도재무제표기준' in flat(t.post[:48]):return
     def textkeys(keys):
-        return [k for k in dict.fromkeys(keys) if k and v(k) and getval(t,k) is None and not re.search(r'^[\d,.()%\-]+$',v(k))]
+        return [k for k in dict.fromkeys(keys) if k and v(k) and getval(t,k) is None
+                and not re.fullmatch(r'[\d,.()%\-]+|\(?주석?\d+\)?[.:]?|[*※]\d+\)?',v(k))]
     def selectlabel(path):
         return next((k for k in path if not re.search(r'^(?:당기|당분기|당반기|전반기|당3분기|구분|3개월|누적|금액|매출액|수익|영업수익|매출|매출액비율|부문|지역|영업부문|전분기|금액\(원\))$|^제\d+기|^20\d\d년|단위[:：]',v(k))),None)
     def pack(items,mode,bonus=0):
@@ -108,7 +109,17 @@ def candidates(t,key,target):
         yield from pack([(parts[0][0][0],parts[0][1])],'단일 수익유형')
     if ('매출액' in row or '영업수익' in row) and '순매출액' not in row:
         parts=[(p,k) for p,k in parts if '매출액' in [v(l) for l in p] or '영업수익' in [v(l) for l in p]]
-    for mode in ['상위 부문','품목 열','세부 항목','품목별 소계']:
+    # Enumerate physical text columns. Header text is for display only.
+    first_data=min((pos(k)[0] for _,k in parts),default=1)
+    label_columns={}
+    for col in sorted({pos(k)[1] for path,_ in parts for k in path}):
+        headers=textkeys(g.at(h,col) for h in range(1,first_data))
+        title=v(headers[-1]) if headers else ''
+        mode=(title+' 열') if title and len(title)<=24 else f'C{col} 열'
+        if mode in label_columns:
+            mode+=f' C{col}'
+        label_columns[mode]=col
+    for mode in ['상위 부문',*label_columns,'세부 항목','품목별 소계']:
         items=[]
         for path,k in parts:
             sub=any(TOTAL.search(v(l)) for l in path)
@@ -116,8 +127,9 @@ def candidates(t,key,target):
             if mode=='품목별 소계':path=[l for l in path if not TOTAL.search(v(l))]
             adj=next((l for l in path if ADJ.search(v(l))),None)
             label=adj or selectlabel(reversed(path) if mode=='세부 항목' else path)
-            if mode=='품목 열' and not adj:
-                label=next((p for p in path if re.fullmatch('품목|매출유형|제품군|주요제품',v(g.at(1,pos(p)[1])))),None)
+            if mode in label_columns and not adj:
+                candidate=g.at(pos(k)[0],label_columns[mode])
+                label=candidate if candidate in path else None
             items.append((label,k))
         yield from pack(items,mode,4 if mode=='상위 부문' else 7 if mode=='품목별 소계' and '부문합계' in flat(t.text) else 0)
 def recover(a):

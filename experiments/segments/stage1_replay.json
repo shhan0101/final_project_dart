@@ -1,0 +1,580 @@
+{
+  "frozen": "1b9add03a7a6e80fb817454a3a5784fc1ce06fd03295e4803f6c908d25eafc53",
+  "packets": "packets-639e64b41e6d8060708c013416af0bf2e29a1000c0ca38a8d9ee8defbe71e9e6.json",
+  "filings": [
+    {
+      "code": "058970",
+      "name": "엠로",
+      "market": "KOSDAQ",
+      "receipt": "20261116001249",
+      "sha": "0e68a64da1f5b7a6a6a12bd3f9eaa2f407b8f5a15f661ff418378b7ee4f9e39b",
+      "selected_sha": "49082a801692002cfa6ab43e70942488d7d30923dac0e0175e395e148e3e82b2",
+      "table": "T186",
+      "calls": [
+        {
+          "key": "659b1e7a82c3a1a4999fc210c59a138829748a3bb7db391009c8463f2834e3e1",
+          "number": 10
+        },
+        {
+          "key": "6d8bd50fe08a733bc38934f896770903e15bd9762edfd3a76a74be2629bbd210",
+          "number": 10
+        }
+      ]
+    },
+    {
+      "code": "071670",
+      "name": "에이테크솔루션",
+      "market": "KOSDAQ",
+      "receipt": "20261116000488",
+      "sha": "11271fb4b1b86a319942860f448daff54c1348d31dcca752851335312e91a454",
+      "selected_sha": "47303fe5393d561f2d99cf62323e94bd564c1c62c8c8be5fabe44979d5de2bae",
+      "table": "T32",
+      "calls": [
+        {
+          "key": "b17785a0e86615bf69088662b51a8c446b1d36c078a4019be350e0c37388cbaa",
+          "number": 2
+        },
+        {
+          "key": "b38c7e996aaf318b59c3dc4a694b08e23a6f6e6ae1bb1f94c222d6f3cb5c9b9a",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "112290",
+      "name": "와이씨켐",
+      "market": "KOSDAQ",
+      "receipt": "20261113000747",
+      "sha": "f10c742733c77fdc6c6dd0562b576ad56a033a4e7d3362778ad447088ca48899",
+      "selected_sha": "62bf7d4f2fca31fc8f6df8f4e63ff806074ae2e21727acb1a94c47853b44ca03",
+      "table": "T48",
+      "calls": [
+        {
+          "key": "86374c793bdb172a4306af6242cfd7a5f4e1d6f38332cda0070dd35818d37289",
+          "number": 2
+        },
+        {
+          "key": "e8f45490357452cec02a3960e336d1978190f88125711e7e2aa44d8d49360912",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "298020",
+      "name": "효성티앤씨",
+      "market": "KOSPI",
+      "receipt": "20261113001379",
+      "sha": "74994dbd938a21091e6953df921053ab68f9bc48fb0d96a74d9ca80920cb2c9d",
+      "selected_sha": "d12935056199b5c3429fda8e2ea134ab5dad7d0452ad21c0cc21df7ac348d0a8",
+      "table": "T129",
+      "calls": [
+        {
+          "key": "69171c13d419234cc52b27a886aa263db91b8c27f8c91f8f5f57a6f30ea6f562",
+          "number": 3
+        },
+        {
+          "key": "fa5a0d7d52861410d00ecf745b3ca6020ae05c4613baa3788d1cb6865eec29e6",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "code": "228760",
+      "name": "지노믹트리",
+      "market": "KOSDAQ",
+      "receipt": "20261113001516",
+      "sha": "c5f7a3aa51a98ff5cc9c52941957034f109d6f3ab074b9bca95b6ea88e8bf500",
+      "selected_sha": "c23c62aac70205fe5b94ab1a5e1d34b5e455f4d9ff4783f6e58f7cd36b1461a2",
+      "table": "T29",
+      "calls": [
+        {
+          "key": "3cbf2872b79102ed48b30382f4a80ca167248127ea19a30adcf17a7ccd90a828",
+          "number": 4
+        },
+        {
+          "key": "b5418907b249445d5ec60e665728a6d7f962ed69300fc227154c93fe4fa85e62",
+          "number": 4
+        }
+      ]
+    },
+    {
+      "code": "043220",
+      "name": "티에스넥스젠",
+      "market": "KOSDAQ",
+      "receipt": "20261116000026",
+      "sha": "21e6a80ca5bed7a55ce6d251350d9432d0bfe1d610ea13459e400d7f46ff1e6d",
+      "selected_sha": "ba4e590936fa7495abb419e285072025e25244d32707f3ac71edd0e4b38a5c52",
+      "table": "T221",
+      "calls": [
+        {
+          "key": "a1766f71a4dce38496a3839cb3a5ea8a4e7ec4ec8b3b5696827b3d087f9f1d17",
+          "number": 2
+        },
+        {
+          "key": "eb77e832b979297008ba5ab6f9dc2a1e8dcdc890825c969797c5218fc9b1e080",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "092780",
+      "name": "DYP",
+      "market": "KOSPI",
+      "receipt": "20261116001060",
+      "sha": "c4876f16b026d401ea6945f09cdf64a3bd93651253e27fd5f24047a3e7295855",
+      "selected_sha": "df60fad7abca3917694dfef9ff94852ebdad2d88402814897b73a3af29c1338e",
+      "table": "T27",
+      "calls": [
+        {
+          "key": "28ccc41d95769313d856719275702caf873a51926f8328458d553d7463556ef3",
+          "number": 2
+        },
+        {
+          "key": "b4558b62d340be223d0e2db18bb8249fc8e3bb76043195156a52a07cdd8bcbe3",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "365590",
+      "name": "하이딥",
+      "market": "KOSDAQ",
+      "receipt": "20261116002062",
+      "sha": "0640b5a696fcee83fd0092660d000857abd8352546661f8fe4b0118dd26de882",
+      "selected_sha": "64ddf7fe50c66363c5a0a05386ef1039cb6e86641ce676bf508475529684211e",
+      "table": "T9",
+      "calls": [
+        {
+          "key": "b5ffe30949cb6ddb1089e625dcfd8e48e0c641a559d3ef821ca55963a100ce80",
+          "number": 1
+        },
+        {
+          "key": "a31baefaf5456165d63ee857037c5613c938c72dd4e7fff8824b93e5a01f1894",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "306620",
+      "name": "지아이에스",
+      "market": "KOSDAQ",
+      "receipt": "20261111000068",
+      "sha": "3da0249c36a5fcb4c4d1bd5848153c7438590fd8aa67dfbf29a8f233cd044881",
+      "selected_sha": "7bfaf0606021eb242a4a853d8cff11e6f2989e8632fd7f19e21d272518edd462",
+      "table": "T6",
+      "calls": [
+        {
+          "key": "142c84ab2ac7101c5373f7222e29dbf0ed4368f55ad5aef689edd061782737ce",
+          "number": 1
+        },
+        {
+          "key": "2ac97b7da56393b6255869e4228929cd96fbc1050d85046d7218a3e2e6f7cbcc",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "002680",
+      "name": "한탑",
+      "market": "KOSDAQ",
+      "receipt": "20261116001036",
+      "sha": "58d664d4da55553029039f0b9d3960ef29ef7db8fd7d4ab039d73b0c000bc2dd",
+      "selected_sha": "b310cadc4118871857312a9e7748f922968d580ba36a9ea1756ad78e55812832",
+      "table": "T280",
+      "calls": [
+        {
+          "key": "2abb46311673ca6669f6ca7ec469954e5515b7ad0ec3823d2011f82f8180bf95",
+          "number": 2
+        },
+        {
+          "key": "03422ce1716d1ed7c622080c67ad11a3c4ca782d90e0703d7e4e285dc99481da",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "260970",
+      "name": "에스앤디",
+      "market": "KOSDAQ",
+      "receipt": "20261116001985",
+      "sha": "b6c01df1f001f290172951145bde53e297e9f319b4da3b02b703b2283d04243f",
+      "selected_sha": "01b9e1afa598ba697f815a50f6178ddb311a79d647080969e71a00fb8db89ba9",
+      "table": "T30",
+      "calls": [
+        {
+          "key": "930c207683d88b057cf787b8bd89afe85033b598956f8b6e36e2dc71545fb9ca",
+          "number": 2
+        },
+        {
+          "key": "27724e68017836815771269ff1098e85884e9a8372480230bd7c75fffd5e2b8a",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "215380",
+      "name": "콜마바이오텍",
+      "market": "KOSDAQ",
+      "receipt": "20261116001102",
+      "sha": "952aa6d2fd5a6c134e4967df62ae1342d33eda0960fd7f016c3ea0187012ca34",
+      "selected_sha": "cc973dcbe27599290919038ba79afc039282011851cc212c80fbb8212c79fffb",
+      "table": "T102",
+      "calls": [
+        {
+          "key": "c9f7bf154a19a76344577b6c0fbe57469faab55e6b000cb65aee632f9556e98c",
+          "number": 1
+        },
+        {
+          "key": "01c6b363cca5a4679218acbfb4406fc0f803bedfad0418ce8f3b477a9e9ca3ea",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "013700",
+      "name": "까뮤이앤씨",
+      "market": "KOSPI",
+      "receipt": "20261116000169",
+      "sha": "d672c11ae2a302aa1e03b3a2b3e630a7c83cc6cef0ef8f3b8290728e1040e332",
+      "selected_sha": "7d20376eafd6b43d62ad9c10ba550581ff956a60abe4325c49a5cbefd657cfbf",
+      "table": "T42",
+      "calls": [
+        {
+          "key": "640a0652ea38464e9ab4169c614f57b6799e561ba0c0fcf21113f6753ac2cc19",
+          "number": 1
+        },
+        {
+          "key": "34767867a3b6046086952afc6ab65337062ad8a57ea5f53c1bcbc25ea04557c8",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "440320",
+      "name": "오픈놀",
+      "market": "KOSDAQ",
+      "receipt": "20261113000480",
+      "sha": "e78b16990eb21f0bfd73e6c5230a0c5fad6482302bf8804dd784fbff1c74f976",
+      "selected_sha": "ee70258966d40b49a26f5ad44d0e48c29c94564923d567c204d0b4968a415fe4",
+      "table": "T15",
+      "calls": [
+        {
+          "key": "44a43feb919d2c2e247bd681bbe1fdf86bfc946373f83def9cdadc9909b9e9c1",
+          "number": 1
+        },
+        {
+          "key": "039a3ab30b79f775813f8a99a566519962be74b4059025c8be9b9290f968b219",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "010470",
+      "name": "오리콤",
+      "market": "KOSDAQ",
+      "receipt": "20261116001463",
+      "sha": "2733027c3f67193f5a4ed8d5d3a0f7c12061d9c29bc269107d05eeda5b5a9097",
+      "selected_sha": "50f040ab3ed0ff2fb480a8900e8099862b253eb1f0c017b37e2185421d34aefa",
+      "table": "T154",
+      "calls": [
+        {
+          "key": "9e364e13a29503c730c04de2caef7cf1e7732e1d8977aa2ad7705338424e82d1",
+          "number": 4
+        },
+        {
+          "key": "0d4d853c6f13ea8b05a024d072315e47453a67c3cab8d3742c997052e3d0f9d7",
+          "number": 4
+        }
+      ]
+    },
+    {
+      "code": "222080",
+      "name": "SFA넥셀",
+      "market": "KOSDAQ",
+      "receipt": "20261112000511",
+      "sha": "1b3973846df502222585a0f75e25f5dfbbe5acbfd65625cc3a0e474f1fb513b0",
+      "selected_sha": "5a7a3e9e763da47bdfef08fb5b66e18003cf030d4b1d02104b168e0379505eea",
+      "table": "T28",
+      "calls": [
+        {
+          "key": "62cfbe3a327d57d65c91fc4452a6fb0860864b6387eb61b7b729d45345e85d77",
+          "number": 2
+        },
+        {
+          "key": "9f1c97191a0bd2d9b1d190f0812a9977419d0d4502f4d87783bb54fc252d23dd",
+          "number": 2
+        }
+      ]
+    },
+    {
+      "code": "363250",
+      "name": "진시스템",
+      "market": "KOSDAQ",
+      "receipt": "20261116000996",
+      "sha": "772234cef849af40be819d8e8f7a67ae87c93c6dd7cce9f2a094ce2b1b1c534a",
+      "selected_sha": "d4c88d60a08c6c4210240be0da2c6c3a6d4ab7c4505ce3e10e74026efcbc63ed",
+      "table": "T58",
+      "calls": [
+        {
+          "key": "9cd31d1a845ae368e9a064eba690dfb7474e238196b97dff0c88dc95303858d5",
+          "number": 3
+        },
+        {
+          "key": "78ab0f7fac8c2cc7c8364844271664e9f4ddfe7c15af26416724d369bf345fc5",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "code": "014710",
+      "name": "사조씨푸드",
+      "market": "KOSPI",
+      "receipt": "20261116001553",
+      "sha": "eacebc86b6cd935feaa819564116ced908efcf45cb2c0ffe448f1ec3e2e3ec6a",
+      "selected_sha": "3b56b9a72f504b67ca3f11b41fefa9cec44e4eae9d368f6e3898a12f5997fe0a",
+      "table": "T53",
+      "calls": [
+        {
+          "key": "a7ec0d2b8c77362f898d5c1da03f1f169e0a4611a676d1e5c49e6475f09ee3c5",
+          "number": 4
+        },
+        {
+          "key": "559961d19df6732a488fca821f12564379c0a8ad95bc6cb9e453a2909aad915a",
+          "number": 4
+        }
+      ]
+    },
+    {
+      "code": "299030",
+      "name": "하나기술",
+      "market": "KOSDAQ",
+      "receipt": "20261113001373",
+      "sha": "3ab15d36f7f7e85fadc8003214a75d145652516f76aa95c7380b3370ab4ff56b",
+      "selected_sha": "aa43c9750f19dd1b2eeeb31681699c72ae2b8c04091bfa9d83e206e91b07a892",
+      "table": "T24",
+      "calls": [
+        {
+          "key": "1a1111733e9329ab6de1447456a9eff379025dd66dd9d0fc16ea417b3d53a26b",
+          "number": 1
+        },
+        {
+          "key": "437554bdf3d8f7cfac939e89a7527c9972a68355db645ab154a15898854976b7",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "199730",
+      "name": "바이오인프라",
+      "market": "KOSDAQ",
+      "receipt": "20261116000074",
+      "sha": "954c83603090752bc429c0e7cdc1ab53fb72fd6fc52b0949dff7cac56f1fd589",
+      "selected_sha": "118a24361a3cb5ee8eb587fbecba30746d3b092d8f626578653e4bfcec136989",
+      "table": "T31",
+      "calls": [
+        {
+          "key": "4ff99a3ce333b4bfb72bd78e0fbbea7157967309da90e50148e2b12b0e14fa68",
+          "number": 1
+        },
+        {
+          "key": "ebd8cedc080a76b134124d9cf141cf2cf7b6e027815f989a173a43f82b2d25fe",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "037350",
+      "name": "성도이엔지",
+      "market": "KOSDAQ",
+      "receipt": "20261113000841",
+      "sha": "ab284d5072427a56446f9dfabb1710129a79c063ebdac9ad56cc98e7fe6f19b7",
+      "selected_sha": "6f5a5fb6df00035b2a7acb989af29423c8815095eec77499fadca0f9bb2523cb",
+      "table": "T42",
+      "calls": [
+        {
+          "key": "2fee3aa809d90d871070e430218420e8bf52420792408fddfba33a022decf30c",
+          "number": 1
+        },
+        {
+          "key": "ae9b07c579f5af66b5de7b5c0f04fc9967ddfdf04cb3e47fc201ed98b5a9057d",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "212560",
+      "name": "네오오토",
+      "market": "KOSDAQ",
+      "receipt": "20261113000537",
+      "sha": "6371f3c5242629c7765c7b884c0b80493b1f46e4492f3d055c4138f6c94a651d",
+      "selected_sha": "fddd3cf52edfdc24422cee81c053f0a3b6e3174f81cad9ca4110736638bcc354",
+      "table": "T36",
+      "calls": [
+        {
+          "key": "c015b8a481fe50a83b29fc895be7714dcdc6b364443ff0b3b5d7aae3781fc8bb",
+          "number": 1
+        },
+        {
+          "key": "bc6746586f4d35684148f8f9a8ca32aabbd6f3b4c821033e2b35d0bc7b181f44",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "318160",
+      "name": "셀바이오휴먼텍",
+      "market": "KOSDAQ",
+      "receipt": "20261116001066",
+      "sha": "3ac7c1ecc9829eaf5c6463f5d0e54266c86bb20a7c12bc2ed4e4bd4f60beed75",
+      "selected_sha": "b01664b11defb49d3e8dcae57afc714cf936d70f8b35e00a5f608cdfa34d08e3",
+      "table": "T25",
+      "calls": [
+        {
+          "key": "7ba3041a2ff20d3d880725d29615f17c97ba00136e3a0bcdbaa0be43a5605b23",
+          "number": 1
+        },
+        {
+          "key": "231ee4c7050f66cd0fbab46b741e31632bd44758d9196ad98808514f36877e1e",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "026040",
+      "name": "제이에스티나",
+      "market": "KOSDAQ",
+      "receipt": "20261116001182",
+      "sha": "6694abc43a00692e8541917bf58478cedd7be82f3f3f9dfad97e18cf7680a3ee",
+      "selected_sha": "291b0bce4e38ad1dad30a1a72f9aa879da6b063e758dedcf623c9cee96891b87",
+      "table": "T33",
+      "calls": [
+        {
+          "key": "db7c1fd3397511cc9c19b8698769ccada20f906816963029165b7b78b08b0b8b",
+          "number": 1
+        },
+        {
+          "key": "c4d802b882ba9cf206c8de6d6d52758d57a3893e53851a1d6c5c255c2d8f2ac0",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "321260",
+      "name": "프로이천",
+      "market": "KOSDAQ",
+      "receipt": "20261113000686",
+      "sha": "ea9a2d3729b037b415e7c8dbac162d8c62b69469030b3af35b05aa23eda17fbf",
+      "selected_sha": "524637c043d849258cebf9b7c2f15db03007c585db634868a0896323a1697172",
+      "table": "T34",
+      "calls": [
+        {
+          "key": "4562873364fafc01d54fd1b5896af7381cdaaa848a7f736dc4edaa4db35b7d45",
+          "number": 1
+        },
+        {
+          "key": "9efdf5e7d0029daf1844576ec6b87273c9de4c0fd0080fa5166e183fe3950366",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "126640",
+      "name": "화신정공",
+      "market": "KOSDAQ",
+      "receipt": "20261116000680",
+      "sha": "80aece4f9ca2a8e5d2974931c112d938b15dcb56965b9ba06d21fd54c5efccea",
+      "selected_sha": "346841d49a2e69bfe12a7a936ca3259095c478bb10b0e570f6c001365cb5a60a",
+      "table": "T24",
+      "calls": [
+        {
+          "key": "241d9f91ea17a137e4610971c5832d761cc55bee1c13eb96572f02bef4c43996",
+          "number": 3
+        },
+        {
+          "key": "f7e2424f4e16c2a4009fae4a966fee7832fc0280645ba50a0f018719b71f4e68",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "code": "251970",
+      "name": "펌텍코리아",
+      "market": "KOSDAQ",
+      "receipt": "20261116001860",
+      "sha": "596ace3a95b0708e53d72665ac9e00db54b2429c7957c7b0257920459bb401b4",
+      "selected_sha": "cbdc4ab0ea51fdec2105c46a535636b9217af3a754c16375d519b2398b773007",
+      "table": "T31",
+      "calls": [
+        {
+          "key": "3089f97b5984ba4118b54a9916c868df41c3448d17dfc3ee12de3f673c71bcd2",
+          "number": 1
+        },
+        {
+          "key": "2633aeb9c0d5cd67e7d09cd0135d16f3051c78b4e6c9989cb71e266146a43e8a",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "006620",
+      "name": "동구바이오제약",
+      "market": "KOSDAQ",
+      "receipt": "20261112000596",
+      "sha": "413b3430c306fed9ae5c5c0673edc30eac42775d48b507e6b05ee78eebc2be45",
+      "selected_sha": "552340487f6485e16e3cb089a311403de7e59d1adca9a7cbf67725dfe1d814ac",
+      "table": "T162",
+      "calls": [
+        {
+          "key": "7d31933ec5d58c726db200c6d4e6d3fec0c3bb40d5b55158a8cb357458011d04",
+          "number": 0
+        },
+        {
+          "key": "6d3e6588cde5c3346d7531961179766aa769407115d21eefc67135a09c719024",
+          "number": 1
+        },
+        {
+          "key": "88312cd300102a0d87229c1d75ea86b2e6d447c1500dc55b9d283516827bec79",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "361390",
+      "name": "제노코",
+      "market": "KOSDAQ",
+      "receipt": "20261113001029",
+      "sha": "222ddb4439c56ab8a31c9907797dd00f6acbaa5af9e641fa35eadafbc5956ac3",
+      "selected_sha": "9ad261ec4ded1ffe68a6f84b1c20b0d6cff03434d0a6219341cef5a0029c3b69",
+      "table": "T41",
+      "calls": [
+        {
+          "key": "d6d1941a0c074da2bd86981080bc840bbd638320353aa9c8fef53df72f2f968c",
+          "number": 1
+        },
+        {
+          "key": "9751e49aaccd96b498b86c7afa0aee86222e258a5ba9342c596170b3b4e6c71b",
+          "number": 1
+        }
+      ]
+    },
+    {
+      "code": "253590",
+      "name": "네오셈",
+      "market": "KOSDAQ",
+      "receipt": "20261116000134",
+      "sha": "5007bfb4bfacdf24f79da5c5465ea897129b055e7a6a89b66af0cbbd72b24adc",
+      "selected_sha": "737e141f160e2d9148b16752e242639f4e2a073c9dd11f58b601eea8464774c2",
+      "table": "T24",
+      "calls": [
+        {
+          "key": "065442f7a661ffc7a6609cf7b6de29e80a2411dd8abf3b8f53c71389252b0d16",
+          "number": 2
+        },
+        {
+          "key": "1e49f946fa157e4503271041095328005961e129208be36bfcaff3eb61c011d5",
+          "number": 2
+        }
+      ]
+    }
+  ]
+}
