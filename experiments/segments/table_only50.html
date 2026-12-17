@@ -72,7 +72,7 @@ function overview(){
 $('stats').textContent=rows.length+'개사  ·  선택 '+rows.filter(x=>x.number).length+'  ·  강제 선택 '+rows.filter(x=>x.first).length+'  ·  GPT-6 Luna  $'+rows.reduce((a,b)=>a+b.price,0).toFixed(6)
 function filter(){
  const f=$('filter')
- list=rows.filter(x=>(!f.selectedIndex||(f.selectedIndex>3?x.status===f.value:f.selectedIndex===3?!!x.first:kind(x)==f.selectedIndex))&&(x.company+x.code).toLowerCase().includes($('q').value.trim().toLowerCase()))
+ list=rows.filter(x=>(!f.selectedIndex||(f.value==='changed'?x.changed:f.selectedIndex>3?x.status===f.value:f.selectedIndex===3?!!x.first:kind(x)==f.selectedIndex))&&(x.company+x.code).toLowerCase().includes($('q').value.trim().toLowerCase()))
  $('company').replaceChildren(...list.map(x=>new Option(x.company+'  '+x.code+(x.first?'  · 강제 선택':''),x.code)))
  $('list').replaceChildren(...list.map((x,i)=>{
    const b=document.createElement('button'),sub=document.createElement('small')

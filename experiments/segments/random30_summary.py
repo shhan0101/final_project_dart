@@ -14,6 +14,14 @@ run=pinned(root/f'frozen-{H}.json',H)
 file=root/run['packets']
 packets=pinned(file,file.stem.split('-')[-1])
 rs=run['results']
+previous={r['code']:r for r in rs}
+if '--bounded' in sys.argv:
+    root=root/'bounded-v2'
+    H='d05e4380b805cdec4883d62ac46365ec16c6e660b5a234d2f65bc1a06ac3a789'
+    run=pinned(root/f'reviewed-{H}.json',H)
+    assert run['packets']==file.name
+    rs=run['results']
+    assert len(rs)==30 and set(previous)=={r['code'] for r in rs}
 
 
 def amount(s, unit):

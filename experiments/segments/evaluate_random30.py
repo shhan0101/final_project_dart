@@ -1,10 +1,12 @@
 """Evaluation-only UI. Scores never enter extraction."""
-from random30_summary import H,rs,packets,root,pinned,prepare
+from random30_summary import H,rs,packets,root,pinned,prepare,previous
 from evaluate_table_only50 import reference,price,table,etree
 from pathlib import Path
 import json,html,re
 
 DIGEST='3a129ce73a6972b246aca50276f68548ee64ecd8d22b6a57b1eb4bc7aeb27010'
+if root.name=='bounded-v2':
+    DIGEST='41e63954a3e6bbc5594a33f6186cfd2f2054296a87d713b042d6802259d464a8'
 summary=pinned(root/f'summaries-{DIGEST}.json',DIGEST)
 assert summary['frozen']==H
 here=Path(__file__).parent
@@ -13,6 +15,10 @@ out.mkdir(exist_ok=True,parents=True)
 for r,p in zip(rs,packets,strict=True):
     public,private=prepare(p)
     assert private[r['number']][:2]==(r['table'],r['raw'])
+    if root.name=='bounded-v2':
+        before=previous[r['code']]
+        assert private[before['number']][1]==before['raw']
+        r.update(previousNumber=before['number'],previousTable=before['table'],changed=before['raw']!=r['raw'])
     r['summary']=summary['displays'][r['code']]
     r['overview']=public['사업의 개요']
     r['ref']=reference(r)
