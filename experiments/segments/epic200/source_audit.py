@@ -51,7 +51,7 @@ def partition(rows: list) -> str:
 
 def source(db: sqlite3.Connection,r: sqlite3.Row,digest: str,quarterly: list) -> tuple:
     receipt=r["receipt"]
-    path=ROOT/"input"/receipt/(receipt+".xml")
+    path=ROOT.parents[1]/'data/legacy_input'/receipt/(receipt+".xml")
     data=path.read_bytes()
     assert hashlib.sha256(data).hexdigest()==digest
     xml=data.decode("utf-8-sig")
@@ -127,7 +127,7 @@ def run() -> None:
                 counts["차이 행"]+=len(rows)
                 counts["전사 0.1% 초과"]+=int(abs(ep-main)*1000>abs(main))
                 n=r["receipt"]
-                details.extend([f"### {title} {code}",f"[XML 원문](../../../input/{n}/{n}.xml) · [엑셀](../../epic_excel/{code}.xlsx) · 접수번호 {n}",
+                details.extend([f"### {title} {code}",f"[XML 원문](../../../../../data/legacy_input/{n}/{n}.xml) · [엑셀](../../epic_excel/{code}.xlsx) · 접수번호 {n}",
                     f"연결 손익계산서 {loc} 누적 매출 {main:,}원. 에픽 전사 분기합 {ep:,}원. 차이 {ep-main:+,}원.",
                     "","| 공시 구분 | XML 위치 | 코드 재현액 | 에픽 구분 | FS-Q | 에픽 누적 | 에픽 − 코드 |",
                     "|---|---|---:|---|---|---:|---:|",*rows,""])

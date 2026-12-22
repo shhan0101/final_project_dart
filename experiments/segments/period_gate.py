@@ -1,4 +1,5 @@
 """Q3 2026 XML-only period checks. No benchmark inputs or company overrides."""
+from pipeline_paths import DART_ARCHIVE, DART_XML
 import re,csv,hashlib,json
 from pathlib import Path
 from table_search50 import Filing,clean,flat,number,SCALES
@@ -9,7 +10,7 @@ DEST=BASE/'period_gate'
 def read(p):return json.loads(p.read_text(encoding='utf8'))
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def statement(c,n):
-    raw=Path('../../dart_xml_20261212/main',c,n+'.xml').read_text(encoding='utf-8-sig')
+    raw=DART_XML.joinpath(c,n+'.xml').read_text(encoding='utf-8-sig')
     for j,scope,member in [(2,'연결','ConsolidatedMember'),(4,'별도','SeparateMember')]:
         sec=raw.partition(f'AASSOCNOTE="D-0-3-{j}-0"')[2].partition(f'AASSOCNOTE="D-0-3-{j+1}-0"')[0]
         if '<TABLE ' not in sec:continue
@@ -132,7 +133,7 @@ def gate(f,a,ids,prior):
     path.append('누적 금액 확인')
     return dict(result,table=t.id,ref=ref,rows=rows,unit=unit,state='누적 확인',amount=sum(x['krw'] for x in rows))
 def half_years():
-    with open('../../dart_xml_20261212/xml_index.csv',encoding='utf-8-sig') as fp:
+    with open(DART_ARCHIVE / 'xml_index.csv',encoding='utf-8-sig') as fp:
         return {r['종목코드']:r['접수번호'] for r in csv.DictReader(fp) if r['구분']=='본문' and r['결산기']=='2026.06' and r['종류']=='반기'}
 
 if __name__=='__main__':

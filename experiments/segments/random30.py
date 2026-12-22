@@ -64,10 +64,14 @@ def run(path,packets,replay=None):
                       max_retries=0,timeout=90)
 
     def choose(packet):
+        from revenue_route import route_selection,reporting_prompt
+        revenue=packet.get('revenue') if replay is None else None
         p=packet['payload']
         public,private=prepare(packet)
         calls=[]
         def ask(prompt, payload, allowed):
+            stage={SELECT:'select',CHECK:'check',RESELECT:'reselect',FINAL:'force'}.get(prompt)
+            prompt=reporting_prompt(prompt,revenue)
             key=sha256(json.dumps([MODEL,prompt,payload,allowed],sort_keys=True).encode()).hexdigest()
             files=list(path.glob(key+'-*.json'))
             if replay is not None:
@@ -78,15 +82,17 @@ def run(path,packets,replay=None):
             else:
                 schema=dict(type='object',properties={'number':dict(type='integer',enum=allowed)},
                             required=['number'],additionalProperties=False)
-                rec=dict(stage={SELECT:'select',CHECK:'check',RESELECT:'reselect',FINAL:'force'}[prompt],
+                rec=dict(stage=stage,
                          key=key,allowed=allowed,number=None)
+                if revenue:rec.update(input=payload,prompt=prompt)
                 try:
                     response=client.responses.create(model=MODEL,store=False,instructions=prompt,
                         input=json.dumps(payload,ensure_ascii=False),max_output_tokens=1000,
                         text={'format':dict(type='json_schema',name='pick',strict=True,schema=schema)})
                     rec.update(id=response.id,usage=response.usage.model_dump())
                     if response.status=='completed':
-                        rec['number']=json.loads(response.output_text)['number']
+                        answer=json.loads(response.output_text)
+                        rec['number']=answer['number']
                 except (APIError,ValueError,KeyError,TypeError) as error:
                     rec['error']=type(error).__name__
                 save(path,key,rec)
@@ -98,6 +104,8 @@ def run(path,packets,replay=None):
             return rec['number']
         row=dict(code=p['code'],company=p['company'],scope=p['scope'],total=p['total_won'],
                  receipt=p['receipt'],filing_sha=packet['sha'])
+        if revenue:
+            row.update(scope=revenue['scope'],total=revenue['total'])
         if replay is not None:
             # Reproduce the archived 30-company v1 run offline only.
             n=ask(SELECT,public,[0,*private])
@@ -105,7 +113,13 @@ def run(path,packets,replay=None):
                 row['first']=0
                 n=ask(_V1_REPLAY_FORCE,public,list(private))
             row.update(number=n,table=private[n][0],raw=private[n][1])
-        result=handoff(row,public,private,ask,SELECT if replay is None else None)
+        from tagged_segments import choose_tagged
+        if revenue:
+            result=route_selection(row,revenue,public,private,ask,SELECT)
+        else:
+            result=choose_tagged(packet,private,row) if replay is None else None
+        if result is None:
+            result=handoff(row,public,private,ask,SELECT if replay is None else None)
         print(p['code'],result['original_number'],result['number'],result['status'],flush=True)
         return dict(**result,calls=calls,count=len(private),market=packet['market'])
 

@@ -43,8 +43,8 @@ f"두 축이 모두 미검출이어도 본문 제품·매출 절에서 후보가
 '|회사|제품 절|매출 절|금융 영업 절|부문축|제품·용역축|두 축 동시|연결 주석 제목|','|---|---|---|---|---|---|---|---|']
 for r in a:
     n=r['receipt']; f=find(r,True)
-    cols=[f"[{r['name']}](../../../../input/{n}/{n}.xml)"]+[nums(money(r,k)) for k in ('제품','매출','영업')]+[nums([x for x in f if x['seg']]),nums([x for x in f if x['product']]),nums([x for x in f if x['seg'] and x['product']]),', '.join(dict.fromkeys(x['title'] for x in f)) or '—']
-    assert (DEST/f'../../../../input/{n}/{n}.xml').is_file()
+    cols=[f"[{r['name']}](../../../../../../data/legacy_input/{n}/{n}.xml)"]+[nums(money(r,k)) for k in ('제품','매출','영업')]+[nums([x for x in f if x['seg']]),nums([x for x in f if x['product']]),nums([x for x in f if x['seg'] and x['product']]),', '.join(dict.fromkeys(x['title'] for x in f)) or '—']
+    assert (DEST/f'../../../../../../data/legacy_input/{n}/{n}.xml').is_file()
     lines.append('|'+'|'.join(cols)+'|')
 (DEST/'report.md').write_text('\n'.join(lines),encoding='utf8')
 print('\n'.join(lines[9:16]+lines[21:27]))

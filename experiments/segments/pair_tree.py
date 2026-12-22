@@ -142,9 +142,14 @@ class FinalRow(BaseModel):
     won:int=Field(gt=0)
     tag:int=Field(ge=1,le=30)
     theme:str
-    method:Literal['단일 태그','세부 판정','재탐색 분리','혼합 매출 기타 배정']
+    sub_tags:list[int]=Field(default_factory=list)
+    method:Literal['대표테마','대표 추정','단일 태그' ,'세부 판정','재탐색 분리','혼합 매출 기타 배정']
     @model_validator(mode='after')
     def validate_theme(self):
+        if (len(set(self.sub_tags))!=len(self.sub_tags) or self.tag in self.sub_tags
+            or any(not 1<=t<=30 for t in self.sub_tags)
+            or bool(self.sub_tags)!=(self.method in ('대표테마','대표 추정'))):
+            raise ValueError("invalid secondary themes")
         if self.theme!=names[self.tag] or (self.method=='혼합 매출 기타 배정' and self.tag!=30):
             raise ValueError('theme mismatch')
         return self

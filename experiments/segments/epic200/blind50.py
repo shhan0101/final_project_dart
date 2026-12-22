@@ -57,7 +57,7 @@ def sample():
 
 def packet(r):
     n=r['receipt']
-    b=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+    b=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     if sha(b)!=r['sha256']: raise ValueError(n)
     xml=b.decode('utf-8-sig')
     scope,main,tables,*_=c.locate(xml,'ifrs-full_Revenue')

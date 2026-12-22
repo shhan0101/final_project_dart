@@ -10,7 +10,7 @@ def sample():
     return ds
 def xml(d):
     n=d['receipt']
-    b=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+    b=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     if sha(b)!=d['hash']:raise ValueError(n)
     return b.decode('utf-8-sig')
 def index(d):

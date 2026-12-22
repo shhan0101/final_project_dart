@@ -36,6 +36,11 @@ def render(raw):
 def prepare(packet):
     p = packet['payload']
     data = (ROOT / p['code'] / (p['receipt'] + '.xml')).read_bytes()
+    return prepare_bytes(packet, data)
+
+
+def prepare_bytes(packet, data):
+    p = packet['payload']
     if sha256(data).hexdigest() != packet['sha'] or p['period'] != 'CFY2026dTQA':
         raise ValueError('Unexpected filing or period')
     xml = data.decode('utf-8-sig')

@@ -1,4 +1,5 @@
 """Build a standalone evidence viewer from one verified 2026Q3 SQLite snapshot."""
+from pipeline_paths import LEGACY_INPUT
 import argparse
 from contextlib import closing
 import hashlib
@@ -20,7 +21,7 @@ def source_tables(filing: dict) -> dict:
         targets.setdefault(tid, {})[address] = row['raw']
     if not targets:
         return {}
-    data = (BASE / 'input' / n / (n + '.xml')).read_bytes()
+    data = (LEGACY_INPUT / n / (n + '.xml')).read_bytes()
     if hashlib.sha256(data).hexdigest() != filing['sha256']:
         raise ValueError(f'{n} XML changed since verification')
     s = data.decode('utf-8-sig')

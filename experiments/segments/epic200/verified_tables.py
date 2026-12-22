@@ -148,7 +148,7 @@ def scan(r,index):
     ix=index[r['receipt']]
     b={x['table']:x for x in ix['business'] if x['section'] in ('제품','매출','개요','영업') and x['sales']}
     n={x['table']:x['title'] for x in ix['facts']}
-    raw=(ROOT/'input'/r['receipt']/(r['receipt']+'.xml')).read_text(encoding='utf-8-sig')
+    raw=(ROOT.parents[1]/'data/legacy_input'/r['receipt']/(r['receipt']+'.xml')).read_text(encoding='utf-8-sig')
     scope,main,other,*_=c.locate(raw,'ifrs-full_Revenue')
     assert scope=='consolidated' and main and int(c.amount(main[2])*main[3])==r['total']
     out=[];seen=set();examined=0

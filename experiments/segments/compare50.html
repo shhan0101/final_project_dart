@@ -37,10 +37,11 @@ section{margin-top:13px;border:1px solid #dce4ee;background:white;border-radius:
  .parts .why:before{content:"선정 이유  ";font-weight:bold;color:#1a4974}
  .parts tfoot td:last-child{display:none}.parts .part .money:after{content:attr(data-unit);font-weight:400;font-size:12px}
 }
-aside input{margin-bottom:12px}#filters{display:flex;margin:0 0 20px;border-bottom:1px solid #d4dfe9;gap:7px}#filters button{background:transparent;border:none;border-radius:0;border-bottom:3px solid transparent;flex:none;padding:10px 17px;color:#57697d;font-size:15px;font-weight:600}#filters button.on{color:#174f9b;border-color:currentColor}#filters button:nth-child(2).on{color:#087961}#filters button:nth-child(3).on{color:#9e5700}#filters button:nth-child(4).on{color:#435975}#filters button:hover{background:white}#filters .dot{margin-right:6px}#filters b{margin-left:7px;font-size:13px}#empty{padding:72px 10px;font-weight:bold}@media(max-width:600px){#filters{gap:0;justify-content:space-between}#filters button{font-size:13px;padding:8px 3px}#filters b{margin-left:3px}#filters .dot{margin-right:3px;width:6px;height:6px}}.scopebar{display:flex;align-items:center;gap:12px;font-size:14px;flex-wrap:wrap}.scopebar select{font-size:14px}.scopebar input{accent-color:#15654d}#filters{margin-top:8px}</style>
-<header><b>사업부 매출 · 테마 비교</b><div class=line><span>2026년 1–9월 누적　·　기존 20 + 신규 30</span><a id=themefile download="테마매칭.csv">테마 CSV ↓</a><a id=dl download="사업부별매출_한경비교.csv">매출 CSV ↓</a></div></header>
+aside input{margin-bottom:12px}#filters{display:flex;margin:0 0 20px;border-bottom:1px solid #d4dfe9;gap:7px}#filters button{background:transparent;border:none;border-radius:0;border-bottom:3px solid transparent;flex:none;padding:10px 17px;color:#57697d;font-size:15px;font-weight:600}#filters button.on{color:#174f9b;border-color:currentColor}#filters button:nth-child(2).on{color:#087961}#filters button:nth-child(3).on{color:#9e5700}#filters button:nth-child(4).on{color:#435975}#filters button:hover{background:white}#filters .dot{margin-right:6px}#filters b{margin-left:7px;font-size:13px}#empty{padding:72px 10px;font-weight:bold}@media(max-width:600px){#filters{gap:0;justify-content:space-between}#filters button{font-size:13px;padding:8px 3px}#filters b{margin-left:3px}#filters .dot{margin-right:3px;width:6px;height:6px}}.scopebar{display:flex;align-items:center;gap:12px;font-size:14px;flex-wrap:wrap}.scopebar select{font-size:14px}.scopebar input{accent-color:#15654d}#filters{margin-top:8px}.subs{margin:5px 0;color:#465c75;font-size:13px;font-weight:600}.parts td{overflow-wrap:anywhere}.reason-review{border-top:1px solid #d2e0e7;margin-top:6px;padding-top:7px}.reason-review b{color:#066c60}.why details{margin:6px 0;font-size:13px}.why summary{color:#275681}.scopebar{flex-wrap:wrap}#overview{margin:12px 0;padding:12px 15px;background:#fff;border:1px solid #d6e2ed;border-radius:10px}#overview summary{font-weight:bold;color:#17466c}#allrows{max-height:320px;overflow:auto}#stats{padding:8px 0;color:#086960;font-weight:bold}#allrows table{width:100%;border-collapse:collapse;font-size:13px}#allrows :is(td,th){padding:6px;text-align:left;border-bottom:1px solid #dae4ed}#allrows th{position:sticky;top:0;background:#eaf2fa;white-space:nowrap}#allrows button{white-space:nowrap;padding:4px 7px;color:#19557a}#allrows td:last-child{white-space:nowrap}#allrows tbody tr:hover{background:#f0faf7}#allrows td:nth-child(7){color:#006c58}
+</style>
+<header><b>사업부 매출 · 테마 비교</b><div class=line><span>2026년 1–9월 누적　·　__COUNT__개사</span><a id=themefile download="테마매칭.csv">테마 CSV ↓</a><a id=dl download="사업부별매출_한경비교.csv">매출 CSV ↓</a></div></header>
 <aside><input id=q placeholder="기업명 또는 종목코드" aria-label="기업 검색"><div id=list></div></aside>
-<main><div class=scopebar><select id=cohort aria-label="표본"><option value="">전체 표본 50개사</option><option>기존</option><option>신규</option></select><label><input type=checkbox id=only> 강제 기타만</label></div><nav id=filters aria-label="판정별 기업"></nav><section class=empty id=empty hidden></section><div id=results><select class=mobile id=picker aria-label="기업 선택"></select><div class=top><div class=line><h1 id=name></h1><span id=status></span></div><div class=line><button id=prev aria-label="이전 기업">←</button><small id=idx></small><button id=next aria-label="다음 기업">→</button></div></div>
+<main><div style="font-weight:700;color:#48617a;margin:0 0 8px">__MODE__ · 한경 PASS는 전사 합계 기준</div><div class=scopebar><select id=cohort aria-label="표본"><option value="">전체 표본 __COUNT__개사</option><option>기존</option><option>신규</option></select><label><input type=checkbox id=only> 강제 기타만</label><label><input type=checkbox id=mixed> 대표·서브만</label><label><input type=checkbox id=reviewed> 서브 검토 기업</label><label><input type=checkbox id=split> 금액 분리 기업</label></div><details id=overview open><summary>전체 결과 · 기업별 요약</summary><div id=stats></div><div id=allrows></div></details><nav id=filters aria-label="판정별 기업"></nav><section class=empty id=empty hidden></section><div id=results><select class=mobile id=picker aria-label="기업 선택"></select><div class=top><div class=line><h1 id=name></h1><span id=status></span></div><div class=line><button id=prev aria-label="이전 기업">←</button><small id=idx></small><button id=next aria-label="다음 기업">→</button></div></div>
 <section id=themes></section><div id=note></div><div class=top><h2>사업부별 매출</h2><div class=tabs><a id=dart target=_blank rel=noopener>DART 원문 ↗</a><button id=src>셀 위치 보기</button><select id=unit aria-label="금액 단위"><option value=100000000>억원</option><option value=1000000>백만원</option><option value=1>원</option></select></div></div>
 <section id=panel></section><div class=legend><span>차액 = 공시 − 한경</span><span>— 대응 항목 없음</span><span>비교 후보 = 금액으로 연결한 행</span></div>
 <details><summary>집계 기준과 상태는 어떻게 읽나요?</summary><p>DART에서 추출한 2026년 3분기 누적 매출과 한경 에픽파이낸스 FS-Q의 1·2·3분기 합계를 비교합니다. 내수와 수출은 같은 품목 안에서 합쳤습니다. 지역, 판매경로, 전사 단독 행은 사업부에 포함하지 않습니다. 조정액은 사업부와 분리해 합계에 한 번만 반영합니다.</p>
@@ -56,29 +57,71 @@ function chip(t,forced=false){
  let color=forced?'#9d4807':t==='기타'?'#51647a':colors[Array.from(t).reduce((v,c)=>v+c.charCodeAt(0),0)%colors.length];
  return '<em class="theme" style="color:'+color+';background:'+color+'13">'+esc(forced?'기타 · 강제 배정':t)+'</em>'
 }
+function tagPair(x){
+ return x.sub.length?'<b>대표 </b>'+chip(x.t)+'<div class="subs">서브 · '+x.sub.map(esc).join(' / ')+'</div>':chip(x.t,x.m==='강제 기타')
+}
 function tags(parts){return [...new Map(parts.map(x=>[x.t+x.m.startsWith('강제'),chip(x.t,x.m==='강제 기타')])).values()].join('')}
 function themePanel(d){
  const groups=Object.entries(d.themes),all=groups.flatMap(x=>x[1]),forced=all.filter(x=>x.m==='강제 기타');
- let msg=d.c==='088980'?'펀드 전체 운용수익의 테마입니다.':d.c==='001040'?'한경 비교는 조정 전 매출, 테마 분류는 순매출 기준입니다. 물류·신유통 세부 합계는 순매출보다 0.96% 큽니다.':d.c==='035420'?'광고·서비스 등 세부 금액은 IR 1~3분기 합계입니다.':d.c==='033250'||d.c==='002390'?'지역별 행을 제외하고 새 공시 항목에 맞춰 테마를 보정했습니다.':!d.n?'사업부별 표가 없어 기존 분류를 참고용으로 표시합니다.':'금액은 각 분류 행의 원본 기준입니다. 조정액은 별도로 확인하세요.';
+ const a=d.audit, u=$('unit').selectedOptions[0].text;
+ let msg=d.source+' · 매출은 대표에 한 번만 집계합니다. 서브는 연관 테마입니다.';
+ if(d.hierarchy){
+  const h=d.hierarchy;
+  msg+=' 원래 합계 '+fmt(h.raw_child_sum)+u+' · 부문 조정 '+fmt(h.allocated)+u+' · 전사 미배분 '+fmt(h.orphan)+u+' · 최종 '+fmt(h.child_total)+u+' · '+h.status;
+  if(h.orphan)msg+=' · 미배분 조정은 테마별로 나누지 않았습니다.';
+  msg+=' 독립 검산 '+h.independent_count+'건';
+ }else if(a){
+  msg+=' 대표 합계 '+fmt(a.assigned)+u+' / 별도 조정 '+fmt(a.adjustment)+u+' / 조정 후 '+fmt(a.net)+u+' · 공시 전사 대조(1% 미만) '+a.company.status;
+  if(a.adjustment)msg+=' · 별도 조정은 테마별로 배분하지 않았습니다.';
+  if(all.some(x=>x.m==='대표 추정'))msg+=' · 대표 추정은 최초 후보 순서 기준이며 실제 매출 순위는 미확인입니다.';
+ }
  $('themes').innerHTML='<div class="top"><h2>테마 매칭 <small>'+new Set(all.map(r=>r.t)).size+'개 테마</small></h2><button id=showall aria-controls="panel" aria-expanded="'+expanded+'">'+(expanded?'세부 매출 숨기기':'세부 매출 펼치기')+'</button></div><div class=chips>'+tags(all)+'</div><div class=explain>'+esc(msg)+(forced.length?' <strong>강제 기타 '+forced.length+'행 · '+fmt(forced.reduce((s,x)=>s+x.v,0))+$('unit').selectedOptions[0].text+'</strong>':'')+'</div>';
  $('showall').onclick=()=>{expanded=!expanded;update()};
+}
+function reasons(x){
+ let text='<b>대표</b> '+esc(x.why);
+ if(x.citation)text+='<small>'+esc(x.citation.source)+' · '+esc(x.citation.quote)+'</small>';
+ if(x.review){
+  text+='<div class=reason-review><b>검토 사유</b> '+esc(x.reason)+'<br><b>'+(x.sub.length?'서브 채택':'서브 없음')+'</b> '+esc(x.review.why);
+  for(let a of x.review.links)text+='<small>'+esc(a.source)+' · '+esc(a.quote)+'<br>'+esc(a.why)+'</small>';
+  text+='</div>';
+ }
+ if(x.split_reason)text+='<details><summary>'+ (x.split?'금액 분리 근거':'금액 미분리 사유')+'</summary>'+esc(x.split_reason)+'</details>';
+ return text
 }
 function breakdown(name,parts){
  const unit=$('unit').selectedOptions[0].text;
  const total=parts.reduce((a,r)=>a+r.v,0);
  const rows=parts.map(x=>{
  const forced=x.m==='강제 기타';
- const hint=forced?'세부 금액 분리 불가':x.ref==='T32:R3C2'&&active.c==='001040'?'대표 테마 적용':x.m;
- return '<tr class="part'+(forced?' fallback':'')+'"><th scope=row>'+esc(x.label)+'<small>'+esc(x.ref)+'</small></th><td>'+chip(x.t,forced)+'<small>'+esc(hint)+'</small></td><td class=money data-unit="'+unit+'">'+fmt(x.v)+'</td><td class=why>'+esc(x.why)+'</td></tr>'
+ const parent=active.hierarchy?.items[x.parent];
+ const hint=parent?[x.m,parent.status,parent.basis].join(' · '):x.m;
+ const adj=x.adjusted_won!=null&&x.adjusted_won!==x.v?'<small>부문 조정 '+fmt(x.adjusted_won-x.v)+'<br>조정 후 '+fmt(x.adjusted_won)+'</small>':'';
+ return '<tr class="part'+(forced?' fallback':'')+'"><th scope=row>'+esc(x.label)+'<small>'+esc(x.ref)+'</small></th><td>'+tagPair(x)+'<small>'+esc(hint)+'</small></td><td class=money data-unit="'+unit+'">'+fmt(x.v)+adj+'</td><td class=why>'+reasons(x)+'</td></tr>'
  }).join('');
- const foot=parts.length>1?'<tfoot><tr><th colspan=2>세부 매출 소계</th><td class=money data-unit="'+unit+'">'+fmt(total)+'</td><td>'+parts.length+'개 항목</td></tr></tfoot>':'';
+ const checks=[...new Set(parts.map(x=>x.parent))].map(id=>active.audit?.parents[id]).filter(Boolean);
+ const result=checks.map(v=>v.status+(v.gap?' · 차액 '+fmt(v.gap)+unit:'')).join(' / ');
+ const foot=parts.length>1||checks.some(v=>v.status!=='상위액 유지')?'<tfoot><tr><th colspan=2>'+(checks.length===1?'세부 합계 · 5% 미만':'동일 명칭 합계')+'</th><td class=money data-unit="'+unit+'">'+fmt(total)+'</td><td>'+esc(result)+'</td></tr></tfoot>':'';
  return '<div class=parts><table aria-label="'+esc(name)+' 세부 매출"><thead><tr><th>세부 항목 · 출처</th><th>선정 테마</th><th class=money>매출 ('+unit+')</th><th>테마 선정 이유</th></tr></thead><tbody>'+rows+'</tbody>'+foot+'</table></div>'
 }
 let expanded=true;
 $('themefile').href='data:text/csv;charset=utf-8;base64,__THEMEFILE__';
 
+function overview(){
+ const records=data.map(d=>{
+  const groups=Object.values(d.themes), rr=groups.flat();
+  const n=groups.filter(g=>g.some(x=>x.split)).length;
+  return {d,rr,n,checked:rr.filter(x=>x.review).length,subs:rr.filter(x=>x.sub.length).length}
+ });
+ const sum=f=>records.reduce((s,v)=>s+f(v),0);
+ $('stats').textContent=data.length+'개사   ·   매출 '+sum(x=>x.rr.length)+'행   ·   세부 분리 '+sum(x=>x.n)+'개 사업부   ·   서브 검토 '+sum(x=>x.checked)+'행   ·   채택 '+sum(x=>x.subs)+'행';
+ $('allrows').innerHTML='<table><thead><tr><th>기업 ↓</th><th>항목</th><th>분리</th><th>검토</th><th>채택</th><th>대표테마</th><th>서브테마</th><th>전사</th></tr></thead><tbody>'+records.map(({d,rr,n,checked,subs})=>'<tr><td><button data-code="'+d.c+'">'+esc(d.name)+'</button></td><td>'+rr.length+'</td><td>'+n+'</td><td>'+checked+'</td><td>'+subs+'</td><td>'+esc([...new Set(rr.map(r=>r.t))].join(', '))+'</td><td>'+esc([...new Set(rr.flatMap(r=>r.sub))].join(', ')||'—')+'</td><td>'+esc(d.flag)+'</td></tr>').join('')+'</tbody></table>';
+ $('allrows').onclick=e=>{let c=e.target.dataset.code;if(!c)return;filter='';$('q').value=$('cohort').value='';for(let id of ['mixed','reviewed','split','only'])$(id).checked=false;active=data.find(d=>d.c===c);$('overview').open=false;update();$('results').scrollIntoView({block:'start'})};
+ if(location.hash)$('overview').open=false;
+}
+overview();
 function update(){
- const pool=data.filter(d=>(!$('cohort').value||$('cohort').value===d.cohort)&&(!$('only').checked||d.forced));
+ const pool=data.filter(d=>(!$('reviewed').checked||Object.values(d.themes).flat().some(x=>x.review))&&(!$('split').checked||Object.values(d.themes).flat().some(x=>x.split))&&(!$('cohort').value||$('cohort').value===d.cohort)&&(!$('only').checked||d.forced)&&(!$('mixed').checked||Object.values(d.themes).flat().some(x=>x.sub.length)));
  items=pool.filter(d=>(!filter||d.flag===filter)&&(d.name+d.c).toLowerCase().includes($('q').value.trim().toLowerCase()));
  if(items.length&&!items.includes(active))active=items[0];
  $('filters').innerHTML=['','PASS','검토','자료 부족'].map((f,i)=>'<button data-i="'+i+'" aria-pressed="'+(filter===f)+'" class="'+(filter===f?'on':'')+'">'+(i?'<i class="dot '+tone({flag:f})+'"></i>':'')+['전체','초록','검토','자료 부족'][i]+'<b>'+pool.filter(x=>!f||x.flag===f).length+'</b></button>').join('');
@@ -87,7 +130,7 @@ function update(){
  $('picker').innerHTML=items.map(d=>'<option value="'+d.c+'">'+esc(d.name)+' · '+d.c+'</option>').join('');
  $('list').innerHTML=items.map((d,i)=>'<button class="'+(active===d?'on':'')+'" data-i="'+i+'"><span>'+esc(d.name)+'<small>'+d.c+'</small></span><i title="'+d.flag+'" class="dot '+tone(d)+'"></i></button>').join('')||'<p>검색 결과가 없습니다.</p>';
  if(!items.length)return; $('picker').value=active.c;let i=items.indexOf(active);$('idx').textContent=(i+1)+' / '+items.length;$('prev').disabled=i<=0;$('next').disabled=i<0||i>=items.length-1;
- let d=active;$('name').innerHTML=esc(d.name)+' <small>'+d.c+' · '+d.cohort+'</small>';$('status').innerHTML='<span class="badge '+tone(d)+'">'+d.flag+'</span>';$('dart').href=d.url;$('dart').textContent=d.c==='088980'?'공식 IR ↗':'DART 원문 ↗';
+ let d=active;$('name').innerHTML=esc(d.name)+' <small>'+d.c+' · '+d.cohort+'</small>';$('status').innerHTML='<span class="badge '+tone(d)+'">'+d.flag+'</span>';$('dart').href=d.url;$('dart').textContent=d.source==='기존 IR'?'공식 IR ↗':'DART 원문 ↗';
  themePanel(d);
  const missing=d.a==null||d.b==null,delta=missing?null:d.a-d.b;
  let summary=d.rate==null?'합계 비교 자료가 부족합니다.':'합계 오차율 '+(d.rate>0&&d.rate<0.0001?'0.0001% 미만':d.rate.toLocaleString('ko-KR',{maximumFractionDigits:6})+'%')+' · 차액 '+delta.toLocaleString('ko-KR')+'원';
@@ -100,14 +143,14 @@ function update(){
  return '<div class="grid '+cls+'">'+(l&&!cls?cell(l,true).replace('</span>','<span class=chips>'+tags(d.themes[l[0]]||[])+'</span></span>'):cell(l,!cls))+cell(r,!cls)+'<div class="'+(v===0?'equal':v==null?'muted':'diff')+'"><span>'+value+(kind==='금액 유사'?'<small class=candidate>비교 후보</small>':'')+'</span></div></div>'}
  let html='<div class="grid heads"><div>공시 추출 · '+d.n+'개 <small>'+d.scope+'</small></div><div>한경 · '+d.m+'개 <small>'+d.hm+'</small></div><div>차액</div></div>';
  html+=d.pairs.map(p=>{let n=p[0]?.[0],parts=d.themes[n];return row(...p)+(parts&&expanded?breakdown(n,parts):'')}).join('')||'<div class=empty>비교할 사업부별 매출이 없습니다.</div>';
- if(!d.n&&expanded)html+=Object.entries(d.themes).map(([n,a])=>breakdown(n,a)).join('');
+ if(expanded)html+=Object.entries(d.themes).filter(([name])=>!d.l.some(x=>x[0]===name)).map(([n,a])=>breakdown(n,a)).join('');
  for(let j=0;j<Math.max(d.la.length,d.ra.length);j++)html+=row(d.la[j],d.ra[j],'','adj');
  html+=row(['합계',d.a],['합계',d.b],'','sum');$('panel').innerHTML=html;
 }
 function move(i){if(!items[i])return;active=items[i];update();$('list').querySelector('.on')?.scrollIntoView({block:'nearest'});window.scrollTo(0,0)}
 $('filters').onclick=e=>{const b=e.target.closest('button');if(b){filter=['','PASS','검토','자료 부족'][+b.dataset.i];$('q').value='';update();$('list').scrollTop=0}};
 $('list').onclick=e=>{let b=e.target.closest('button');if(b)move(+b.dataset.i)};
-$('cohort').onchange=$('only').onchange=()=>{filter='';$('q').value='';update();$('list').scrollTop=0};
+$('cohort').onchange=$('only').onchange=$('mixed').onchange=$('reviewed').onchange=$('split').onchange=()=>{filter='';$('q').value='';update();$('list').scrollTop=0};
 $('q').oninput=update;$('prev').onclick=()=>move(items.indexOf(active)-1);$('next').onclick=()=>move(items.indexOf(active)+1);
 $('src').onclick=()=>{refs=!refs;$('src').classList.toggle('on',refs);$('src').textContent=refs?'셀 위치 숨기기':'셀 위치 보기';update()};$('unit').onchange=update;
 $('picker').onchange=()=>{active=items.find(d=>d.c===$('picker').value);update()};

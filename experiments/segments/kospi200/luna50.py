@@ -87,7 +87,7 @@ def report(folder, live, failures):
         base=dict(code=f['code'],company=f['company'],receipt=n)
         route=f['reason']
         if not segments and route.startswith('규칙'):
-            xml=(c.BASE/'input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
+            xml=(c.BASE.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
             if not c.locate(xml,'ifrs-full_Revenue')[2]:
                 route='후보 표 없음'
             elif not live:

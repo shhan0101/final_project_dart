@@ -110,6 +110,10 @@ def wait_visible(locator, description: str, timeout: int) -> None:
         raise PageTimeout(f"{description} 확인 시간 초과") from exc
 
 
+class NoFinancialData(ValueError):
+    pass
+
+
 def check_page(page: Page, code: str, name: str) -> None:
     if not company_path(page, code):
         raise ValueError("종목 주소를 확인하세요. 로그인이나 화면 전환이 필요합니다.")
@@ -120,7 +124,19 @@ def check_page(page: Page, code: str, name: str) -> None:
     wait_visible(label, f"회사명 {name}" + (f" 또는 {alias}" if alias else ""), 30000)
     wait_visible(page.get_by_text(re.compile(r"^FS\s*Core$", re.I)), "FS Core 메뉴", 30000)
     try:
-        wait_visible(page.get_by_text(FINANCIAL_ITEM), "재무 항목 (Table 탭)", 45000)
+        financial = page.get_by_text(FINANCIAL_ITEM).filter(visible=True)
+        missing = page.get_by_text("관련 데이터가 없습니다", exact=True).filter(visible=True)
+        wait_visible(financial.or_(missing), "재무 항목 (Table 탭)", 45000)
+        if not financial.count():
+            # Some tables show an empty placeholder briefly while loading.
+            try:
+                financial.first.wait_for(state="visible", timeout=5000)
+            except PageTimeout:
+                if (company_path(page, code).lower().endswith(("/fscore", "/fs-core"))
+                        and missing.count() and not financial.count()
+                        and not page.get_by_role("button", name="데이터 다운로드").filter(visible=True).count()):
+                    raise NoFinancialData("FS Core에 관련 데이터가 없습니다") from None
+                wait_visible(financial, "재무 항목 (Table 탭)", 40000)
     except PageTimeout as exc:
         cells = page.locator("td:visible, [role=gridcell]:visible, [role=cell]:visible").count()
         download = page.get_by_role("button", name="데이터 다운로드").filter(visible=True).count()
@@ -133,10 +149,11 @@ def check_page(page: Page, code: str, name: str) -> None:
         raise ValueError("화면이 다른 주소로 전환되었습니다.")
 
 
-def first_table(context: BrowserContext, code: str, name: str, allow_skip=False) -> Page | None:
+def first_table(context: BrowserContext, code: str, name: str, allow_skip=False, reuse=None) -> Page | None:
     options = "S 다음 종목 / Q 종료" if allow_skip else "Q 종료"
     while True:
-        answer = input(f"로그인 후 Enter → {name}({code}) 확인 ({options}): ")
+        previous, reuse = reuse, None
+        answer = "" if previous is not None else input(f"로그인 후 Enter → {name}({code}) 확인 ({options}): ")
         if allow_skip and answer.strip().lower() == "s":
             return None
         if answer.strip().lower() == "q":
@@ -150,6 +167,13 @@ def first_table(context: BrowserContext, code: str, name: str, allow_skip=False)
             tabs[-1].title()
             matches = [p for p in reversed(context.pages) if company_path(p, code)]
             table = next((p for p in matches if "dashboard" not in p.url.lower()), None)
+            if previous is not None and not matches:
+                stage = "다음 종목 FS Core 접속"
+                print(f"재무표 확인 중 {name} ({code})", flush=True)
+                response = previous.goto(f"{SITE}/company/A{code}/fsCore", wait_until="domcontentloaded", timeout=60000)
+                if not response or not response.ok or not company_path(previous, code):
+                    raise ValueError("기업 화면 접속 실패. 로그인 상태를 확인하세요.")
+                table = previous
             if table is None:
                 dashboard = matches[0] if matches else context.new_page()
                 if not matches:
@@ -167,6 +191,9 @@ def first_table(context: BrowserContext, code: str, name: str, allow_skip=False)
                 check_page(table, code, name)
                 print("종목 화면 확인", company_path(table, code))
                 return table
+        except NoFinancialData as exc:
+            exc.page = table
+            raise
         except (Error, ValueError) as exc:
             if not context.pages:
                 raise ValueError("브라우저가 닫혔습니다. 다시 실행하세요.") from None
@@ -332,8 +359,21 @@ def main() -> None:
                     return
         print("브라우저 하단에 초록색 준비 완료 안내가 뜬 뒤 엑셀을 클릭하세요.", flush=True)
         skipped = 0
+        reuse = None
         while True:
-            page = first_table(context, first, members[first], skipped + 1 < len(todo))
+            try:
+                page = first_table(context, first, members[first], skipped + 1 < len(todo), reuse)
+                reuse = None
+            except NoFinancialData as exc:
+                report_timeout(first, members[first], exc)
+                todo.pop(0)
+                if not todo:
+                    print("남은 대상이 없습니다. 자료가 없는 종목은 미저장 상태입니다.")
+                    return
+                first = todo[0]
+                reuse = exc.page
+                time.sleep(3)
+                continue
             if page is None:
                 todo.append(todo.pop(0))
                 skipped += 1
@@ -365,6 +405,10 @@ def main() -> None:
             time.sleep(3)
             try:
                 repeat(page, path.replace(first, code, 1), code, members[code], pick, dest)
+                consecutive = 0
+            except NoFinancialData as exc:
+                failed.append(code)
+                report_timeout(code, members[code], exc)
                 consecutive = 0
             except PageTimeout as exc:
                 if not args.market or not company_path(page, code):

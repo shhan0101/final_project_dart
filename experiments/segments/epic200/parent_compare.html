@@ -25,7 +25,7 @@ function draw(){
  (x.status==='대체 후보'?'<p class="notice">공식 사업부 미확정 · 본회사 제품·서비스 등 대체 분류입니다. <a href="alternatives.csv" download>후보 CSV ↓</a></p>':x.status==='부문별 검산'?'':'<p style="margin-top:10px">'+(x.status==='단일부문'?'별도 공시에서 단일부문으로 확인했습니다.':'본회사 사업부별 금액을 확정하지 못했습니다.')+' 에픽 행은 참고용입니다.</p>')+
  '<section><table><thead><tr><th>공시 사업부</th><th>별도 매출</th><th>에픽 사업부</th><th>에픽 매출</th><th>별도 − 에픽</th><th>판정</th></tr></thead><tbody>'+
  x.rows.map(([a,v,k,b,w,r])=>'<tr><td>'+esc(a)+(k?'<small>'+esc(k)+'</small>':'')+'</td><td>'+fmt(v)+'</td><td>'+esc(b)+'</td><td>'+fmt(w)+'</td><td>'+fmt(v==null||w==null?null:v-w)+'</td><td>'+r+'</td></tr>').join('')+'</tbody></table></section>'+
- '<p class="muted">별도 손익계산서 '+esc(x.source)+'　'+esc(x.note)+'</p><br><div class="row"><a target="_blank" href="../../../../input/'+x.n+'/'+x.n+'.xml">DART 원문 XML ↗</a><a href="../../../epic_excel/'+x.code+'.xlsx" download>에픽 원본 엑셀 ↓</a></div>'+
+ '<p class="muted">별도 손익계산서 '+esc(x.source)+'　'+esc(x.note)+'</p><br><div class="row"><a target="_blank" href="../../../../../../data/legacy_input/'+x.n+'/'+x.n+'.xml">DART 원문 XML ↗</a><a href="../../../epic_excel/'+x.code+'.xlsx" download>에픽 원본 엑셀 ↓</a></div>'+
  '<details class="muted"><summary>판정 기준과 한계</summary>전사 기준은 에픽 FS-Q 세 분기 전사 매출 합과 별도·연결 매출 간 차이가 각각 0.1% 이내인지로 추정합니다. 사업부별 기준과는 다를 수 있습니다. 공시 명칭과 에픽 행이 일대일로 대응되고 모든 금액이 공시 대비 0.1% 이내일 때만 전 행 일치입니다. 대응이 모호한 행은 별도로 표시합니다. 미배분액은 검산에만 포함합니다. 대시는 비교값이 없다는 뜻입니다.</details>'
  if(x.previous!==x.status){
   let info=document.createElement('div');info.className='tag';info.textContent=x.previous+' → '+x.status+'　'+x.note

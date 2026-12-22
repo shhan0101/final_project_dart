@@ -1,11 +1,12 @@
 """ETF Q3 universe, reusing public filing-only selection snapshots when available."""
+from pipeline_paths import DART_ARCHIVE
 import select_only50 as s
 from pathlib import Path
 import csv,time,sys
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
 ROOT=Path('results/etf_q3_gate')
-XML=Path('../../dart_xml_20261212')
+XML=DART_ARCHIVE
 def rows(p):
     with open(p,encoding='utf-8-sig') as fp:return list(csv.DictReader(fp))
 def universe():

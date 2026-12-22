@@ -7,7 +7,8 @@ def test_theme_input_isolated(tmp_path,monkeypatch):
     import dotenv,openai
     monkeypatch.setattr(c,'BASE',tmp_path/'a'/'b')
     n='20261116000480'
-    p=c.BASE/'input'/n
+    monkeypatch.setattr(c,'LEGACY_INPUT',tmp_path/'data/legacy_input')
+    p=c.LEGACY_INPUT/n
     p.mkdir(parents=True)
     (p/(n+'.xml')).write_text('<TITLE AASSOCNOTE="D-0-2-0-0">사업</TITLE>AI 도입 연구개발'
         '<TABLE WIDTH="10"><TR><TH ROWSPAN="2">품목</TH><TH>매출액</TH></TR>'

@@ -62,7 +62,7 @@ def audit(db):
         counts[group,status]+=1
         records.append(f"|[{x['name']}](#{code})|{group}|{reason}|{status}|")
         lines.extend(['',f'<a id="{code}"></a>',f"### {x['name']} ({code}) · {reason}",
-          f"[공시 XML](../../../../input/{n}/{n}.xml) · [에픽 엑셀](../../../epic_excel/{code}.xlsx) · {status}",'',note,'',
+          f"[공시 XML](../../../../../../data/legacy_input/{n}/{n}.xml) · [에픽 엑셀](../../../epic_excel/{code}.xlsx) · {status}",'',note,'',
           '기존 추출(원)  '+ ' / '.join(f"{z['name']} {z['krw']:,} ({z['cell']})" for z in x['roots']),'',
           '에픽 FS-Q(원)  '+' / '.join(f"{y}행 {b} {v:,} [{role}]" for y,(b,role,v) in ref.items()),''])
         if rows:lines+=['|에픽 명칭(행)|공시 셀 산식|공시 원|에픽 원|에픽 − 공시 원|금액 판정|','|---|---|---:|---:|---:|---|',*rows]

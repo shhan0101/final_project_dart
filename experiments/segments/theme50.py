@@ -1,3 +1,4 @@
+from pipeline_paths import LEGACY_INPUT
 import csv, collections, re, html, json, hashlib, sys, concurrent.futures, os
 from pathlib import Path
 os.chdir(Path(__file__).resolve().parent)
@@ -17,7 +18,7 @@ def norm(x):
  return re.sub('[^가-힣a-z0-9]','',x.lower())
 def parse(f):
  n=f['receipt']
- xml=Path('input',n,n+'.xml').read_text(encoding='utf-8-sig')
+ xml=LEGACY_INPUT.joinpath(n,n+'.xml').read_text(encoding='utf-8-sig')
  s=xml.partition('AASSOCNOTE="D-0-2-0-0"')[2].partition('AASSOCNOTE="D-0-3-0-0"')[0]
  parts=re.split(r'<TITLE\b[^>]*>(.*?)</TITLE>',s,flags=re.S)
  blocks={}

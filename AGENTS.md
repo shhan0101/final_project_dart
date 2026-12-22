@@ -30,3 +30,46 @@
 - 추출 단계에서 평가 경로를 차단하고, 한경 파일의 유무나 내용을 바꿔도 동일한 입력과 고정된 모델 응답에서 추출 결과가 같은지 확인한다. 모듈 import 시점의 파일 읽기도 점검한다.
 - 과거 실험이나 캐시의 출처가 불명확하면 검증 전까지 독립 평가로 보고하지 않는다. 정답 노출이 의심되면 해당 실행을 분리하고 영향 범위를 기록한다.
 - 평가 후 변경한 로직은 독립적인 공시 근거로 설명할 수 있어야 한다. 이미 정답을 본 표본은 개발·회귀 검사용으로 구분하고, 일반화 성능은 정답을 보지 않은 별도 표본에서 측정한다.
+
+## 기술 스택과 실행 경로
+
+- Python 3.12와 uv를 사용한다. 가상환경은 `experiments/segments/.venv/`에 둔다.
+- `run.cmd`에서 `run_pipeline33.py`를 실행한다. 1차는 `batch33_start.py`, 2차는 `batch33_detail.py`, 조건부 3차 통합은 `stage3.py`가 담당한다.
+- DART XML과 XBRL은 Python 파서와 lxml로 읽는다. 모델 호출에는 OpenAI Responses API를 사용한다. Pydantic으로 데이터 구조를 검증하고 python-dotenv로 환경 설정을 읽는다.
+- DB 연동에는 Supabase PostgreSQL과 psycopg를 사용한다. 로컬 테스트는 unittest와 pytest로 실행한다. API 키와 DB 접속 정보는 저장소에 커밋하지 않는다.
+
+## 폴더 구조
+
+```text
+data/                              로컬 원본 데이터, Git 제외
+├─ dart_xml_20261212/
+│  ├─ main/<종목코드>/<접수번호>.xml    현재 파이프라인의 공시 본문
+│  ├─ attachments/                  첨부 공시
+│  ├─ review/                       검토용 자료
+│  ├─ xml_index.csv                 공시 색인
+│  └─ ETF_202609.csv                ETF 대상 목록
+├─ legacy_input/<접수번호>/<접수번호>.xml  과거 실험용 공시 본문
+└─ xbrl/notes.zip                   과거 실험용 XBRL 주석
+experiments/segments/              추출·검산 코드와 테스트
+├─ pipeline_paths.py               공통 입력·결과 경로
+└─ results/                        실행 결과와 분리된 평가 산출물
+docs/                              최신 안내 6개와 참고 자료
+├─ README.md                       문서 목차
+├─ pipeline.md                     실행 모드와 결과 위치
+├─ extraction.md                   XBRL 및 1·2·3차 처리
+├─ validation.md                   검산·재탐색·비중 기준
+├─ results.md                      ETF 대상, 과거 실적과 비용
+├─ limitations.md                  구현 상태와 개선사항
+├─ examples/                       삼성전자·CJ 검토 사례
+├─ database/                       Supabase 팀 자료
+├─ evaluation/                     평가 전용 자료
+├─ assets/                         도식과 이미지
+└─ archive/                        과거 실험·설계·계획
+tools/                             보조 도구
+archive/                           과거 코드와 문서
+outputs/                           엑셀 등 내보낸 결과물
+```
+
+추출 코드에서는 `pipeline_paths.py`의 `DART_ARCHIVE`와 `DART_XML`을 사용한다. 과거 실험의 `LEGACY_INPUT`과 `XBRL_NOTES`는 별도로 유지한다. `data/` 전체를 일괄 검색하지 않는다. 한경 자료는 평가 단계에만 두고 기존 실행 결과와 해시는 보존한다.
+
+현재 동작은 [문서 목차](docs/README.md)에서 확인한다. 실행 옵션이나 검산 기준을 변경하면 해당 안내와 [개선사항](docs/limitations.md)을 함께 갱신한다. 과거 배치의 설정·실적과 현재 코드의 분기 결과는 구분해서 기록한다.

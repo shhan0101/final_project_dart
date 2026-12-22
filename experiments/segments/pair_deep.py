@@ -1,3 +1,4 @@
+from pipeline_paths import DART_XML
 from pair_workers import *
 from table_search50 import clean
 def targets(s,d):
@@ -16,7 +17,7 @@ def scan(s,d,*,tree=False):
         if source in s['ts']:
             terms.extend(re.findall(r'[가-힣]{2,}사업부문',s['ts'][source].text))
     terms=list(dict.fromkeys(terms))
-    raw=(Path('../../dart_xml_20261212/main')/c/(U[c]['q3']+'.xml')).read_text('utf-8-sig')
+    raw=(DART_XML/c/(U[c]['q3']+'.xml')).read_text('utf-8-sig')
     boundaries=[(raw.index('AASSOCNOTE="D-0-'+k+'-0"'),v) for k,v in [('2-0','사업의 내용'),('3-1','요약'),('3-2','연결'),('3-4','별도'),('3-6','기타')]]
     hits={};regions={};snips=[];texts=[];last=0
     for i,m in enumerate(re.finditer(r'<TABLE .*?</TABLE>',raw,re.S),1):

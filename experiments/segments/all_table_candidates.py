@@ -5,13 +5,13 @@ from hashlib import sha256
 from pathlib import Path
 import json, os, re, sys
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]/'dart_xml_20261212/main'
-BASE = HERE/'results'
+from pipeline_paths import SEGMENTS as HERE, DART_XML as ROOT, RESULTS as BASE, CANDIDATES as OUT
+
+
 KP = '5bc83290c4e633eac67e2b8100df2d5e765e60e8bd46e81452259bc5218ebad3'
 KD = 'f4ca8d2fa57f5e4aef368ac057dc881660e4e6d1d3bc78562161d4af0fac3282'
 INPUTS = (BASE/'q3_828_axis_audit/v2'/KP/'evidence.jsonl', BASE/'dart_q3_statement'/(KD+'.json'))
-OUT = BASE/'all_table_candidates'
+
 
 def guard(event, args):
     if event.startswith('socket.'):
@@ -27,7 +27,7 @@ def guard(event, args):
 if __name__ in ('__main__','__mp_main__') or '--all-tables' in sys.argv:
     sys.addaudithook(guard)
 
-from table_search50 import Table, clean, SCALES, flat
+from table_search50 import Table, clean, SCALES, flat, reporting_unit, currency_of
 from revenue_text_search import find_tables
 from extract_selected import Grid
 from verify_selected import won, pos
@@ -276,6 +276,17 @@ def scan(job):
         return out
     s=raw.decode('utf-8-sig')
     out['amount_tables']=find_tables(s,st.get('TQA'))
+    currency=st.get('currency','KRW')
+    if currency!='KRW':
+        matches=[]
+        for item in out['amount_tables']:
+            start=item['start']
+            t=Table(0,s[start:item['end']],'',clean(s[max(0,start-1400):start]),'')
+            unit=reporting_unit(t)
+            if currency_of(unit)!=currency:continue
+            hits=[dict(h,units=[unit]) for h in item['hits'] if unit in h['units']]
+            if hits:matches.append(dict(item,hits=hits))
+        out['amount_tables']=matches
     out['state']='탐색'
     for i,m in enumerate(TABLES.finditer(s),1):
         counts['tables']+=1
@@ -285,6 +296,9 @@ def scan(job):
         counts['numeric']+=1
         pre=clean(s[max(0,m.start()-1400):m.start()])[-370:]
         unit=table_unit(block,pre)
+        if currency!='KRW':
+            unit=reporting_unit(Table(i,block,'',pre,''))
+            if currency_of(unit)!=currency:continue
         if not unit:
             counts['no_unit']+=1
             continue

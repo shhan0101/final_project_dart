@@ -1,6 +1,6 @@
 from pathlib import Path
 import csv,collections,hashlib,re,concurrent.futures as cf
-root=Path('dart_xml_20261212')
+root=Path(__file__).resolve().parent / 'data/dart_xml_20261212'
 def read(p):
  with p.open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
 def write(n,rows,keys):

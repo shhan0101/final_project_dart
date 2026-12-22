@@ -24,7 +24,12 @@ def replay_manifest():
     return json.loads(data)
 
 
-def build(filing):
+def candidate_packet(market, code, name, receipt, digest, statement_data):
+    row=scan((market,code,name,receipt,digest,statement_data))
+    return trial.prepare((row,None))
+
+
+def build(filing, *, tagged=False):
     code,n=filing['code'],filing['receipt']
     raw=(ROOT/code/(n+'.xml')).read_bytes()
     digest=sha256(raw).hexdigest()
@@ -33,8 +38,10 @@ def build(filing):
     st=statement(code,n)
     if not st.get('TQA') or st['TQA']<=0:
         raise ValueError('No positive cumulative revenue: '+code)
-    row=scan((filing['market'],code,filing['name'],n,digest,st))
-    packet=trial.prepare((row,None))
+    packet=candidate_packet(filing['market'],code,filing['name'],n,digest,st)
+    if tagged:
+        from tagged_segments import inspect_tags
+        packet['tags']=inspect_tags(raw.decode('utf-8-sig'),st['scope'],st['TQA'])
     if not prepare(packet)[1]:
         raise ValueError('No tables: '+code)
     return packet
@@ -61,7 +68,10 @@ def main():
             parser.error('Invalid filing identifiers')
         filings=[dict(code=code,receipt=n,name=name,market='')]
         replay=None
-    packets=[build(f) for f in filings]
+    packets=[build(f,tagged=not args.replay) for f in filings]
+    if not args.replay:
+        from revenue_route import attach_routes
+        attach_routes(packets)
     key=sha256(json.dumps(packets,ensure_ascii=False,indent=2).encode()).hexdigest()
     dest=OUT/'stage1_v1'/key[:16]
     packet_file=save(dest,'packets',packets)

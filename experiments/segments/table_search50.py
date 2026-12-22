@@ -1,4 +1,5 @@
 """Independent filing-only search. Run from experiments/segments."""
+from pipeline_paths import DART_XML
 from pathlib import Path
 import csv, json, re, html, hashlib, concurrent.futures as cf, sys
 from decimal import Decimal
@@ -7,6 +8,34 @@ from functools import cached_property
 OUT=Path('results/table_search50')
 OUT.mkdir(exist_ok=True)
 SCALES={'원':1,'천원':1000,'백만원':10**6,'억원':10**8}
+for _currency in ('USD','CNY'):
+ SCALES.update({_currency:1,'천 '+_currency:1000,'백만 '+_currency:10**6})
+
+def currency_of(unit):
+ if unit not in SCALES:return None
+ return unit.split()[-1] if unit.endswith(('USD','CNY')) else 'KRW'
+
+def reporting_unit(t):
+ """Read the nearest currency caption without converting currencies."""
+ labels=re.findall(r'단위[:：]([^)\]】;]{1,50})',flat(t.pre+'\n'+t.text[:65]),re.I)
+ if not labels:
+  # Some notes put the reporting unit in a separate header row for each column.
+  if re.search(r'USD|CNY|RMB',t.text[:200],re.I):
+   for tr in re.findall(r'<TR\b.*?</TR>',t.raw,re.S)[:4]:
+    cells=[flat(clean(c)).upper().replace('RMB','CNY') for c in re.findall(r'<T[DH]\b[^>]*>(.*?)</T[DH]>',tr,re.S)]
+    cells=[c for c in cells if c]
+    if len(cells)>=2 and all(c in ('USD','CNY','KRW','원','천USD','천CNY','천원','백만KRW','백만원') for c in cells):
+     labels=[','.join(cells)]
+     break
+  if not labels:return t.unit
+ label=labels[-1].upper().replace('RMB','CNY').replace('KRW','원').replace('THOUSAND','천').replace('MILLION','백만')
+ units=set()
+ for size,code in re.findall(r'(백만|억|천)?[,]?(USD|CNY|원)',label):
+  units.add(size+code if code=='원' or not size else size+' '+code)
+ if not units:return t.unit
+ if len(units)!=1:return ''
+ unit=units.pop()
+ return unit if unit in SCALES else ''
 def clean(s):
  return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
 def flat(s):return re.sub(r'\s','',s)
@@ -65,7 +94,7 @@ class Table:
 
 class Filing:
  def __init__(self,c,n,*,extra_revenue=False):
-  path=Path('../../dart_xml_20261212/main')/c/(n+'.xml')
+  path=DART_XML/c/(n+'.xml')
   raw=path.read_bytes();self.sha=hashlib.sha256(raw).hexdigest()
   s=raw.decode('utf-8-sig')
   a,b,d,e=[s.index('AASSOCNOTE="D-0-'+k+'"') for k in ['2-0-0','3-0-0','3-3-0','3-4-0']]

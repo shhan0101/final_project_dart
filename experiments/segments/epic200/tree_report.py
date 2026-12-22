@@ -3,7 +3,7 @@ from grade_tree import OUT,D,ROOT,load,estimate,c,relation,close,json
 from tree50 import num
 
 def rescue(r):
-    xml=(ROOT/'input'/r['receipt']/(r['receipt']+'.xml')).read_text(encoding='utf-8-sig')
+    xml=(ROOT.parents[1]/'data/legacy_input'/r['receipt']/(r['receipt']+'.xml')).read_text(encoding='utf-8-sig')
     scope,main,tabs,*_=c.locate(xml,'ifrs-full_Revenue')
     if scope!='consolidated':return []
     answers=[]
@@ -51,7 +51,7 @@ def report():
     def won(v):return f'{v:,}' if v is not None else '—'
     for x in a:
         n=x['receipt']
-        lines+=['',f"## {x['name']} {x['code']}",f"[XML 원문](../../../../input/{n}/{n}.xml) · 추출 {won(x['net'])} / 연결 {won(x['target'])} · {x['basis']} · 조정 {', '.join(x['adjustment']) or '없음'}",'']
+        lines+=['',f"## {x['name']} {x['code']}",f"[XML 원문](../../../../../../data/legacy_input/{n}/{n}.xml) · 추출 {won(x['net'])} / 연결 {won(x['target'])} · {x['basis']} · 조정 {', '.join(x['adjustment']) or '없음'}",'']
         for z in x['roots']:
             lines.append(f"- **{z['name']}** {won(z['krw'])} ({z['cell']}) · 에픽 {z.get('epic','미대응')} {won(z.get('reference'))} {z.get('check','')}")
             for k in z['children']:

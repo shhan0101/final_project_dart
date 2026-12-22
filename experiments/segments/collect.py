@@ -1,4 +1,5 @@
 """2026Q3 pilot. Exclusions apply to specific filings, not future periods."""
+from pipeline_paths import LEGACY_INPUT
 import argparse
 from collections import defaultdict
 from contextlib import closing
@@ -369,7 +370,7 @@ def product_input(payload:dict)->dict:
     """Whitelist product cells only. No narrative or financial fields in model input."""
     n=payload['receipt']
     if not re.fullmatch(r'\d{14}',n):raise ValueError('Invalid receipt')
-    s=(BASE/'input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
+    s=(LEGACY_INPUT/n/(n+'.xml')).read_text(encoding='utf-8-sig')
     section=s.partition('AASSOCNOTE="D-0-2-0-0"')[2].partition('AASSOCNOTE="D-0-3-0-0"')[0]
     parts=[dict(cell_id=r['cell_id'],segment=r['segment'],products=[]) for r in payload['segments']]
     def key(x):
@@ -530,7 +531,7 @@ def collect_batch(db:sqlite3.Connection,export:Path,themes:list[str],dates:dict,
     for r in (sample if cohort is None else cohort):
         n=r['receipt']
         if n in excluded:continue
-        b=(BASE/'input'/n/(n+'.xml')).read_bytes()
+        b=(LEGACY_INPUT/n/(n+'.xml')).read_bytes()
         sha=hashlib.sha256(b).hexdigest()
         s=b.decode('utf-8-sig')
         details={}

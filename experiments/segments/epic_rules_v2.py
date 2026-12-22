@@ -203,7 +203,7 @@ def report(summary: list[dict], details: list[dict], destination=OUT) -> None:
             text+=' · 후보 전체 조정액 '+money(a['후보조정원'])+'백만원'
         blocks.append(f"""<details data-name="{a['명칭판정']}" data-label="{label}" data-status="{a['상태']}" {'open' if code=='000120' else ''}>
         <summary><b>{escape(a['기업'])}　{code}</b><span>{a['상태']}</span><span>{a['명칭판정']} · {a['명칭연결']}/{a['공시행']}</span><span>{label} · {a['근접']}/{a['금액비교']}</span></summary>
-        <article>{escape(text)}　<a href="../../../input/{a['접수번호']}/{a['접수번호']}.xml">DART XML</a>　<a href="../../epic_excel/{code}.xlsx">에픽 엑셀</a>
+        <article>{escape(text)}　<a href="../../../../../data/legacy_input/{a['접수번호']}/{a['접수번호']}.xml">DART XML</a>　<a href="../../epic_excel/{code}.xlsx">에픽 엑셀</a>
         <div><table><thead><tr><th>공시명</th><th>에픽명</th><th>명칭 연결</th><th>기존</th><th>규칙 적용</th><th>에픽</th><th>차이</th><th>금액</th><th>기준</th><th>원문 위치</th></tr></thead><tbody>{''.join(lines)}</tbody></table></div>
         에픽 미연결　{escape(a['미연결에픽']) or '—'}</article></details>""")
     header="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2026.09 종목별 검산</title>

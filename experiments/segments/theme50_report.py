@@ -1,4 +1,5 @@
 """Offline single-tag viewer. Run after theme50.py --run --single."""
+from pipeline_paths import LEGACY_INPUT
 from theme50 import sample, segs, out, parse, themes, Path, csv, json, collections, read, hashlib
 
 assert len(sample)==len({f['code'] for f in sample})==50
@@ -11,7 +12,7 @@ lines=[]
 for f in sample:
  code=f['code']
  n=f['receipt']
- assert hashlib.sha256(Path('input',n,n+'.xml').read_bytes()).hexdigest()==hashes[n]
+ assert hashlib.sha256(LEGACY_INPUT.joinpath(n,n+'.xml').read_bytes()).hexdigest()==hashes[n]
  d=json.loads((out/'single'/(code+'.json')).read_text(encoding='utf8'))
  prior=json.loads((out/'multi'/(code+'.json')).read_text(encoding='utf8'))
  assert prior['receipt']==n

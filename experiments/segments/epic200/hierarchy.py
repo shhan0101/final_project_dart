@@ -103,7 +103,7 @@ def recover(meta: dict, digest: str, period: str) -> list[dict]:
     receipt=meta["접수번호"]
     if not re.fullmatch(r"\d{14}",receipt):
         return []
-    path=ROOT/"input"/receipt/(receipt+".xml")
+    path=ROOT.parents[1]/'data/legacy_input'/receipt/(receipt+".xml")
     if not path.exists():
         return []
     data=path.read_bytes()

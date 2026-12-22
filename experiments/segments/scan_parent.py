@@ -1,6 +1,7 @@
+from pipeline_paths import DART_ARCHIVE
 from pathlib import Path
 import re,csv,json,html,concurrent.futures as cf
-src=Path('../../dart_xml_20261212')
+src=DART_ARCHIVE
 out=Path('results/dependency_q3');out.mkdir(exist_ok=True)
 idx={r['종목코드']:r for r in csv.DictReader((src/'xml_index.csv').open(encoding='utf-8-sig')) if r['결산기']=='2026.09' and r['구분']=='본문'}
 def run(c):

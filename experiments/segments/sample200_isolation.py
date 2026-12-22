@@ -1,11 +1,12 @@
 """Reproduce the Python path, then compare to the frozen 200-company output."""
+from pipeline_paths import DART_XML
 import os,sys,json,hashlib,tempfile
 from pathlib import Path
 from collections import Counter
 root=Path('results/etf_q3_gate').resolve()
 out=root/'sample200_20261215'
 work=Path(tempfile.mkdtemp(prefix='isolated_',dir=out))
-xml=Path('../../dart_xml_20261212/main').resolve()
+xml=DART_XML
 seen=set();denied=[];active=True
 def audit(event,args):
     if not active:return

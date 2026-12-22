@@ -61,11 +61,11 @@ def run():
     ids={cfg['segment'],cfg['income'],cfg['other_axis']}
     for scope in cfg['scopes']:ids.update(scope[k] for k in ('product','sales','note') if k in scope)
     ts={t.number:t for t in tables(report,ids)}
-    doc=(ROOT/'input'/n/(n+'.xml')).read_text(encoding='utf-8-sig').split('<TABLE ')
+    doc=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_text(encoding='utf-8-sig').split('<TABLE ')
     t=ts[cfg['segment']]
     require(t.scale==1000000 and compact(t,t.grid[0][1])=='당분기','current period')
     require([compact(t,row[0]) for row in t.grid[2:5]]==['총부문수익','부문간수익','외부고객으로부터의수익'],'basis')
-    lines=[f"# {report['name']} · 2026년 1~9월 매출 추적",'',f'[공시 XML](../../../../input/{n}/{n}.xml) · [에픽 원본](../../../epic_excel/{report["code"]}.xlsx) · 금액 단위 백만원',
+    lines=[f"# {report['name']} · 2026년 1~9월 매출 추적",'',f'[공시 XML](../../../../../../data/legacy_input/{n}/{n}.xml) · [에픽 원본](../../../epic_excel/{report["code"]}.xlsx) · 금액 단위 백만원',
            '', '연결 기준은 주석의 외부고객 수익이다. 법인별 품목표는 별도로 검산한다. 표 번호와 법인명은 사람이 지정했다. 금액과 셀 주소는 XML에서 읽었다.',
            '',f"## 연결 영업부문 T{t.number}",'','|사업부|총부문수익|부문 간 수익|외부고객 수익|','|---|---:|---:|---:|']
     vals=[]

@@ -1,4 +1,5 @@
 """Frozen random holdout from ETF issuers with a Q3 XML. No answer data."""
+from pipeline_paths import DART_ARCHIVE
 import csv,random,time,hashlib
 from pathlib import Path
 import select_only50 as s
@@ -16,7 +17,7 @@ def sample():
     old={r[0] for r in csv.reader(Path('results/table_sample50.csv').read_text(encoding='utf-8-sig').splitlines())}
     codes={r['company_code'] for r in rows('results/etf_theme_scope_2026Q3.csv')}-old
     pool={}
-    for r in rows('../../dart_xml_20261212/xml_index.csv'):
+    for r in rows(DART_ARCHIVE / 'xml_index.csv'):
         c=r['종목코드']
         if c in codes and (r['구분'],r['결산기'],r['종류'])==('본문','2026.09','분기'):
             pool[c]=max(pool.get(c,('','','')),(c,r['회사'],r['접수번호']),key=lambda x:x[2])

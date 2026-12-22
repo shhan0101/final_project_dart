@@ -13,6 +13,7 @@ __pycache__/
 .venv/
 venv/
 dart_xml*/
+/data/
 results/
 dist/
 node_modules/
@@ -27,7 +28,13 @@ node_modules/
 *.xbrl
 *.xml
 *.png
+!docs/assets/run-review-flow.png
+!docs/assets/dart-pipeline.png
+!docs/assets/run-review-sales.png
 *.svg
+!docs/assets/run-review-flow.svg
+!docs/assets/dart-pipeline.svg
+!docs/assets/run-review-sales.svg
 experiments/segments/tmp/
 experiments/segments/research/
 experiments/segments/kospi200/answer50/

@@ -187,7 +187,7 @@ def publish(data):
             net=f"{x['net']:,}원" if x['net'] is not None else '미확정'
             rows.append(f"|[{x['name']}](#s{code})|{diff}|{x['method']}|{', '.join(tags) or '—'}|")
             detail.extend(['',f'<a id="s{code}"></a>',f"### {x['name']} ({code})",
-                 f"[공시 XML](../../../../../input/{n}/{n}.xml) · [에픽 파일](../../../../epic_excel/{code}.xlsx)",
+                 f"[공시 XML](../../../../../../../data/legacy_input/{n}/{n}.xml) · [에픽 파일](../../../../epic_excel/{code}.xlsx)",
                  f"공시 기준 합산 {net} / 연결 기준 {x['target']:,}원",''])
             def render(z,depth=0):
                 cells=z.get('cells') or [z.get('cell') or '금액 미확인']

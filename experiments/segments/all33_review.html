@@ -1,0 +1,73 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>33개사 매출 검토 · DART × 한경</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#192e47;background:#f3f6fa;font:14px/1.48 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}button,input,select,a{border:1px solid #cbd6e1;padding:7px 10px;border-radius:7px;color:#204871;background:white;font:inherit;text-decoration:none}button,a,summary,select{cursor:pointer}button:hover,a:hover{background:#e3edff}button:disabled{opacity:.55}header{background:#102845;color:white;padding:11px 16px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}header b{font-size:17px;margin-right:auto}main{padding:14px 18px;max-width:1900px;margin:auto}nav,.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{position:sticky;top:0;z-index:4;background:#f3f6fa;padding-bottom:9px}nav select{max-width:220px}#name{font-size:21px;font-weight:bold;margin-right:4px}.tag{display:inline-block;font-size:13px;padding:4px 9px;border-radius:5px;color:#175591;background:#e0edff}.action{background:#fff1db;color:#904f08}small,.muted{color:#52667e;font-size:12px}#path{padding:8px 0 12px;line-height:1.9}.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}article,details,dialog{background:white;border:1px solid #d9e0ec;border-radius:12px;min-width:0}article{padding:13px 15px;border-top:4px solid #245b9f}article+article{border-top-color:#118577}h2{font-size:16px;margin:0;display:flex;align-items:center;justify-content:space-between;gap:4px}h2 a,h2 button{font-size:12px;padding:5px 8px}h2 span{display:flex;gap:6px}.total{font-size:25px;font-weight:700;margin-top:6px}p{margin:5px 0 9px}table{border-spacing:0;width:100%;font-size:13px;text-align:right}th,td{border-bottom:1px solid #e1e7ef;padding:8px 7px;overflow-wrap:anywhere}th{position:sticky;top:0;background:#eaf1fb;z-index:1;color:#36516d}#hk th{background:#e1f4f0}td:first-child,th:first-child{text-align:left}td.num{white-space:nowrap;overflow-wrap:normal}td.src{color:#60728b;font-size:11px;max-width:115px}tr.parent, #hk tr.top{background:#f1f6fc;font-weight:bold}tr.child td:first-child,tr.balance td:first-child{padding-left:20px;color:#175591}tr.balance td{color:#69788b!important;background:#fafafa}#hk td:last-child{font-weight:bold;background:#f1faf7}tr:hover td{background:#fff4df!important}.scroll{overflow:auto;max-height:55vh}.note{padding:10px;background:#fff4df;border-radius:7px;color:#854712;margin-top:10px}details{padding:11px 14px;margin:10px 0}summary{font-weight:bold}.raw td,.raw th{min-width:85px;position:static}.raw td[style*=right]{white-space:nowrap}.raw{overflow:auto;max-height:58vh}.right{margin-left:auto}.selected{background:#204871;color:white}.selected:hover{color:#204871}dialog{width:min(1180px,97%);padding:18px;max-height:94vh}dialog::backdrop{background:#142c4999}#list tr{cursor:pointer}#list td{padding:7px}#list td:first-child{font-weight:bold}#list th,#list td{white-space:nowrap}#list .current td{background:#e4effe}#list{max-height:73vh}#hk:not(.expanded) .q{display:none}#hk td:first-child{min-width:90px}#hk.expanded td{font-size:12px}.bar{height:5px;background:#d9e4ef;border-radius:9px;overflow:hidden}.bar div{background:#2e67b4;height:100%}#grades{margin:12px 0}#diff{font-size:13px}#hk td:first-child small{display:inline-block;min-width:28px}#raws{margin-top:12px}#path b{color:#1b5b90}.links button{font-size:12px;padding:5px 8px}.links{margin:7px 0}#gradecount{margin-left:auto}.no{color:#9b4709} @media(max-width:850px){main{padding:10px}nav{position:static}.compare{grid-template-columns:1fr}article{padding:10px}.scroll{max-height:55vh}header b{width:100%}}
+</style>
+<header><b>매출 검토　/　33개사</b>2026년 1~9월 누적　·　백만원 <button id="open">전체 33개사 비교</button><a href="summary.csv" download>결과 CSV</a></header>
+<main>
+<nav><select id="filter" aria-label="경로 필터"></select><button id="prev">← 이전</button><select id="pick" aria-label="기업 선택"></select><button id="next">다음 →</button><span id="count"></span><small class="right">← → 이동　·　1 정답　2 오류　3 보류</small></nav>
+<div class=bar><div id="progress"></div></div>
+<div class=row style="margin-top:12px"><span id=name></span><span id=mode class=tag></span><span id=change class=tag></span><span id=result></span><span class=right id=diff></span></div>
+<div id=path></div>
+<div class=compare>
+<article><h2><b id=leftTitle></b><a id=xml>XML 원문</a></h2><div class=total id=total></div><p class=muted id=note></p><div class=scroll><table><thead><tr><th>사업부 / 품목</th><th>1~9월 누적</th><th>셀</th><th>상태</th></tr></thead><tbody id=parts></tbody></table></div></article>
+<article><h2>한경 에픽파이낸스 · FS-Q <span><button id=toggle>분기 원본 보기</button><a id=excel>Excel 원본</a></span></h2><div class=total id=hktotal></div><p class=muted>BD~BF 합산 · 한경 행 번호와 원본 순서 유지 · 빈칸은 0으로 계산하지 않음</p>
+<div class=scroll><table id=hk><thead><tr><th>행　한경 항목</th><th class=q>3월</th><th class=q>6월</th><th class=q>9월</th><th>1~9월 누적</th></tr></thead><tbody id=ref></tbody></table></div><div id=warn></div></article></div>
+<div class=row id=grades>매출 구성 검토 <button data-g="정답">1　정답</button><button data-g="오류">2　오류</button><button data-g="보류">3　보류</button><button data-g="">해제</button><span id=gradecount></span><button id=export>검토 CSV</button></div>
+<small>왼쪽 ‘일치’는 하위 매출 합계와 DART 부모 금액의 검산 결과입니다. 한경의 분류와 금액은 오른쪽에서 별도로 비교하세요. 재선택과 사업부 탐색은 1차 분류 이후 기준입니다.</small>
+<div id=raws></div>
+<div class="row links" id=links></div>
+</main>
+<dialog id=modal><div class=row><b>33개사 전체 · 1~9월 누적 비교</b><button class=right id=close>닫기 ✕</button></div><p>그대로 사용 17　·　사업부 탐색 14　·　표 재선택 2　|　행을 누르면 상세 화면으로 이동합니다.</p><div class=scroll id=list></div></dialog>
+<script>
+const all=__DATA__, $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'), num=v=>v==null?'—':typeof v==='number'?v.toLocaleString('ko-KR',{maximumFractionDigits:6}):esc(v),money=v=>v==null?'—':num(v/1e6),diff=x=>x.diff==null?'비교 불가':(x.diff>0?'+':'')+num(x.diff)+'원';
+const key='all33-2c4817e7e7b7-v1';let grades={};try{grades=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+const filters=[['전체 33',x=>true],['추가 탐색 전체 16',x=>x.calls>0],['표 재선택 2',x=>x.trace.length],['사업부 탐색 14',x=>x.details.length],['그대로 사용 17',x=>!x.calls],['하위 매출 확보 7',x=>x.found],['하위 매출 미확보 7',x=>x.details.length&&!x.found],['한경 상세 있음 23',x=>x.has],['한경 상세 없음 10',x=>!x.has]];
+filters.forEach(([name],i)=>$('filter').add(new Option(name,i)));
+let list=all,i=0;
+function gradeView(){
+ document.querySelectorAll('[data-g]').forEach(b=>b.classList.toggle('selected',!!b.dataset.g&&b.dataset.g===grades[list[i].code]));
+ $('gradecount').textContent='검토 '+Object.keys(grades).length+' / 33'
+}
+function grade(g){if(g)grades[list[i].code]=g;else delete grades[list[i].code];try{localStorage.setItem(key,JSON.stringify(grades))}catch{alert('브라우저 저장이 제한되어 검토 CSV로 보관해 주세요.')}gradeView()}
+function show(n){
+ i=Math.max(0,Math.min(list.length-1,n));const x=list[i];
+ $('pick').selectedIndex=i;$('count').textContent=(i+1)+' / '+list.length;$('prev').disabled=i===0;$('next').disabled=i===list.length-1;
+ $('progress').style.width=100*(i+1)/list.length+'%';
+ $('name').textContent=x.company+' · '+x.code;
+ $('mode').textContent=x.trace.length?'표 재선택 '+x.trace.length+'회':x.details.length?'사업부 추가 탐색 '+x.details.length+'개':'재탐색 없음';
+ $('mode').className='tag'+(x.calls?' action':'');
+ $('change').textContent=x.initial===x.tid?x.tid+' 유지':x.initial+' → '+x.tid;
+ $('result').textContent=x.result==='기존 표 유지'||x.result==='표 변경'?'':x.result;
+ $('diff').textContent='전사 차이 (DART − 한경)　'+diff(x);
+ let route=['1차 '+x.initial+' 선택·확인',x.level];
+ x.trace.forEach((r,k)=>route.push((k+1)+'회 재선택 '+r.table,r.level));
+ if(x.details.length)route.push('사업부 셀 추출','사업부별 후보 탐색',x.result);
+ if(!x.calls)route.push('그대로 사용');
+ $('path').innerHTML=route.map(s=>'<b>'+esc(s)+'</b>').join('　→　')+'　<small>분류 후 '+x.calls+'회 호출</small>';
+ $('leftTitle').textContent='DART · '+x.scope+' · '+x.tid;$('xml').href=x.src;$('excel').href=x.book;
+ $('total').textContent=money(x.total);$('hktotal').textContent=money(x.ref[0][5]);$('note').textContent=x.note;
+ $('parts').innerHTML=x.parts.map(([name,a,cell,status,kind])=>'<tr class="'+kind+'"><td>'+(['child','balance'].includes(kind)?'↳ ':'')+esc(name)+'</td><td class=num>'+money(a)+'</td><td class=src>'+esc(cell)+'</td><td>'+esc(status)+'</td></tr>').join('');
+ $('ref').innerHTML=x.ref.map(([n,label,a,b,c,total])=>'<tr class="'+(n<=11?'top':'')+'"><td><small>'+n+'</small>'+esc(label)+'</td>'+[a,b,c].map(v=>'<td class="num q">'+num(v)+'</td>').join('')+'<td class=num>'+money(total)+'</td></tr>').join('');
+ const notes=[];if(x.diff==null)notes.push('한경 전사매출 분기값 누락으로 누적 비교 불가');if(!x.has)notes.push('한경에 사업부별 상세 행 없음');else if(x.ref.slice(2).some(r=>r[5]==null&&r.slice(2,5).some(v=>v!=null)))notes.push('일부 상세 행은 분기값 누락으로 누적 계산 불가');
+ $('warn').innerHTML=notes.length?'<p class=note>'+notes.join(' · ')+'</p>':'';
+ $('raws').innerHTML='<details><summary>최종 DART 원본 표 '+x.tid+' · '+x.unit+'</summary><div class=raw>'+x.raw+'</div></details>'+(x.original?'<details><summary>재선택 전 원본 '+x.initial+'</summary><div class=raw>'+x.original+'</div></details>':'')+(x.details.length?'<details><summary>사업부별 탐색 기록 · 후보 수와 모델 판단</summary>'+x.details.map(d=>'<p><b>'+esc(d.parent.name)+'</b>　'+d.status+' · 후보 '+d.hits+'개 중 '+d.sent.length+'개 전달<br>'+esc(d.reason||'후보 없음')+(d.error?' <span class=no>검증 보류 · '+esc(d.error)+'</span>':'')+'</p>').join('')+'</details>':'');
+ document.querySelectorAll('.scroll').forEach(t=>t.scrollTo(0,0));Array.from($('links').children).forEach((b,j)=>b.classList.toggle('selected',i===j));gradeView();window.scrollTo(0,0)
+}
+function reset(code){
+ list=all.filter(filters[+$('filter').value][1]);$('links').replaceChildren();$('pick').replaceChildren();
+ list.forEach((x,j)=>{$('pick').add(new Option(x.company+' · '+x.tid,j));const b=document.createElement('button');b.textContent=x.company;b.onclick=()=>show(j);$('links').append(b)});show(list.findIndex(x=>x.code===code))
+}
+$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);$('filter').onchange=()=>{reset();$('filter').blur()};$('pick').onchange=()=>{show($('pick').selectedIndex);$('pick').blur()};
+$('toggle').onclick=()=>{$('toggle').textContent=$('hk').classList.toggle('expanded')?'누적만 보기':'분기 원본 보기'};
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(b.dataset.g));
+document.onkeydown=e=>{if($('modal').open||e.target.tagName==='SELECT'||e.ctrlKey||e.altKey)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(i+(e.key==='ArrowRight'?1:-1))}if(['1','2','3'].includes(e.key))grade(['','정답','오류','보류'][e.key])};
+$('open').onclick=()=>{
+ $('list').innerHTML='<table><tr><th>기업</th><th>최초 분류</th><th>경로</th><th>표 번호</th><th>결과</th><th>DART</th><th>한경</th><th>차이 (원)</th><th>한경 상세</th><th>검토</th></tr>'+all.map((x,j)=>'<tr data-k="'+j+'" class="'+(x===list[i]?'current':'')+'">'+[x.company,x.level,x.mode+(x.trace.length?' '+x.trace.length+'회':''),x.initial===x.tid?x.tid:x.initial+' → '+x.tid,x.result,money(x.total),money(x.ref[0][5]),diff(x),x.has?'있음':'없음',grades[x.code]||'—'].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</table>';
+ $('modal').showModal()
+};
+$('list').onclick=e=>{let tr=e.target.closest('[data-k]');if(tr){$('modal').close();$('filter').value='0';reset(all[+tr.dataset.k].code)}};
+$('close').onclick=()=>$('modal').close();
+$('export').onclick=()=>{let b=new Blob(['\ufeff기업,종목코드,경로,표,검토\r\n'+all.map(x=>[x.company,x.code,x.mode,x.tid,grades[x.code]||''].join(',')).join('\r\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='review33.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)};
+function jump(){$('filter').value='0';reset(location.hash.slice(1))}window.onhashchange=jump;jump();
+</script></html>

@@ -1,8 +1,9 @@
 """Offline DART only. No benchmark or inference API is used by the workers."""
+from pipeline_paths import DART_XML
 import os,sys,json,hashlib,time,subprocess,tempfile
 from pathlib import Path
 root=Path('results/etf_q3_gate').resolve()
-xml=Path('../../dart_xml_20261212/main').resolve()
+xml=DART_XML
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def save(p,v):p.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf8')
 def read(p):return json.loads(p.read_text(encoding='utf8'))

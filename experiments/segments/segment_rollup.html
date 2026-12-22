@@ -1,0 +1,29 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>사업부별 하위 매출 검산</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fa;color:#183246;font:15px/1.6 'Malgun Gothic',sans-serif;margin:0 auto;max-width:1600px;padding:2.5vw;font-variant-numeric:tabular-nums}h1{margin:4px 0 12px;font-size:clamp(23px,3vw,33px)}header{font-weight:bold;color:#137162}section{display:flex;gap:10px;flex-wrap:wrap}article{background:white;border:1px solid #dde5ec;padding:12px 18px;flex:1;min-width:140px;border-radius:12px}b{display:block;font-size:23px;color:#06675b}p{color:#486175}input,select,button{font:inherit;padding:8px 12px;border:1px solid #c7d5df;border-radius:7px;background:white;color:#163955;max-width:100%}button{cursor:pointer}button[aria-pressed=true]{background:#164b64;color:white}nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}main{overflow:auto;max-height:60vh;border-radius:10px;border:1px solid #d3e1eb}table{width:100%;border-collapse:collapse;white-space:nowrap;background:white;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid #e6ecf2;text-align:right}th{position:sticky;top:0;background:#19394f;color:white}td:nth-child(-n+3),th:nth-child(-n+3){text-align:left}tr.gap{background:#fff5df}tr:hover{background:#ecf6fb}summary{color:#075b8b;cursor:pointer}details[open]{width:360px;white-space:normal}small{display:block;color:#536a7d}td:last-child{color:#126959;font-weight:600}#count{margin-left:auto}em{font-style:normal;font-weight:bold;color:#804810}
+</style>
+<header>2026년 3분기 누적　/　50개사　/　원 단위</header>
+<h1>사업부별 하위 매출 합산 결과</h1><section id=stats></section>
+<p>사업부마다 저장된 하위 행을 한 번씩 더했습니다. 서브테마에는 금액을 중복 배정하지 않았습니다. <strong>상위액 유지와 동일명 합산은 독립 검산에서 제외</strong>합니다.<br>차액은 하위 합계에서 상위 기준을 뺀 금액입니다. 상위 기준은 분류 당시 사용한 사업부 금액입니다. 사업부명을 누르면 개별 매출과 공시 근거가 보입니다.</p>
+<nav id=filters></nav><nav><input id=q placeholder="회사명 · 종목코드 · 사업부 검색"><select id=mode><option>분류 당시 상위 기준</option><option>기존 비교표 표시액과 단순 대조</option></select><span id=count></span></nav><p id=warn></p>
+<main><table><thead><tr><th>기업</th><th>사업부</th><th>검산 유형</th><th>상위 기준 (원)</th><th>행 수</th><th>하위 합계 (원)</th><th>차액 (원)</th><th>절대오차율</th><th>판정</th></tr></thead><tbody id=body></tbody></table></main>
+<script>
+const rows=__ROWS__, $=id=>document.getElementById(id),fmt=n=>n==null?'—':n.toLocaleString('ko-KR'),esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+let filter='전체';
+function show(){
+ const raw=$('mode').selectedIndex,query=$('q').value.toLowerCase();
+ const all=rows.map(r=>{let b=raw?r.display:r.base,d=r.actual-b,ok=Math.abs(d)*20<b;return {...r,b,d,ok}}),v=all.filter(r=>r.base);
+ const cards=[['사업부',v.length+'개'],['원 단위 일치',v.filter(r=>!r.d).length+'개'],['5% 미만',v.filter(r=>r.ok).length+' / '+v.length],['절대 차액 합계',fmt(v.reduce((n,r)=>n+Math.abs(r.d),0))+'원']];
+ $('stats').innerHTML=cards.map(([k,v])=>'<article>'+k+'<b>'+v+'</b></article>').join('');
+ $('warn').innerHTML=raw?'<em>기존 비교표에는 조정 전 총매출이 섞여 있어 아래 차이를 추출 오류로 단정할 수 없습니다.</em>':'0원 5개와 사업부 표가 없는 3개사는 제외 탭에서 확인할 수 있습니다.';
+ const tests={'전체':r=>r.base,'차액 발생':r=>r.d&&r.base,'독립 분리':r=>r.kind==='독립 분리','동일명 합산':r=>r.kind==='동일명 합산','상위액 유지':r=>r.kind==='상위액 유지','제외':r=>!r.base};
+ $('filters').innerHTML=Object.keys(tests).map(k=>'<button aria-pressed="'+(filter===k)+'" data-k="'+k+'">'+k+' '+all.filter(tests[k]).length+'</button>').join('');
+ const data=all.filter(tests[filter]).filter(r=>(r.name+r.company+r.code).toLowerCase().includes(query));
+ $('count').textContent=data.length+'행';
+ $('body').innerHTML=data.map(r=>{
+ let detail=r.parts.map(a=>'<p>'+esc(a.label)+' · '+fmt(a.v)+'원<small>'+esc(a.t)+' · '+esc(a.ref)+'</small></p>').join('');
+ let name=r.base?'<details><summary>'+esc(r.name)+'</summary>'+detail+'<small>기존 비교표 '+fmt(r.display)+'원 · '+esc(r.ref)+'</small></details>':esc(r.name);
+ return '<tr class="'+(r.d?'gap':'')+'"><td>'+esc(r.company)+'</td><td>'+name+'</td><td>'+r.kind+'<small>'+esc(r.basis||'')+'</small></td><td>'+fmt(r.b)+'</td><td>'+r.parts.length+'</td><td>'+fmt(r.actual)+'</td><td>'+(r.base?fmt(r.d):'—')+'</td><td>'+(r.base?(r.d?(100*Math.abs(r.d)/r.b).toFixed(6):'0')+'%':'—')+'</td><td>'+(!r.base?'제외':!r.d?'정확 일치':r.ok?'5% 미만':'검토')+'</td></tr>'}).join('');
+}
+$('filters').onclick=e=>{if(e.target.dataset.k){filter=e.target.dataset.k;show();document.querySelector('main').scrollTop=0}};$('q').oninput=$('mode').onchange=show;show();
+</script></html>

@@ -72,6 +72,17 @@ def test_detect_first_tab(monkeypatch: pytest.MonkeyPatch) -> None:
             patch.setattr(epic, "wait_visible", lambda loc, desc, ms: wait(loc, desc, 500))
             with pytest.raises(epic.PageTimeout, match="표 셀 0개.*자료 없음 안내 감지"):
                 check_page(other, "088980", "맥쿼리인프라")
+        other.goto(SITE + "/company/A0030R0/fsCore")
+        other.set_content("<h1>대신밸류리츠</h1><div>FS Core</div><p>관련 데이터가 없습니다</p>")
+        with pytest.raises(epic.NoFinancialData) as missing:
+            first_table(context, "0030R0", "대신밸류리츠")
+        with monkeypatch.context() as patch:
+            patch.setattr("builtins.input", lambda _: pytest.fail("불필요한 입력 대기"))
+            assert first_table(context, "000080", "하이트진로", reuse=missing.value.page) == other
+        other.goto(SITE + "/company/A0030R0/fsCore")
+        other.set_content("<h1>대신밸류리츠</h1><div>FS Core</div><p>관련 데이터가 없습니다</p>")
+        other.evaluate("() => setTimeout(() => document.querySelector('p').textContent='임대수익', 250)")
+        check_page(other, "0030R0", "대신밸류리츠")
         other.goto(SITE + "/company/000080/fsCore?tab=table")
         wrong = context.new_page()
         wrong.goto(SITE + "/company/A005930/fs-core")

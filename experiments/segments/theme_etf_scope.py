@@ -1,4 +1,5 @@
 """Plan the 2026Q3 single-theme cohort without inventing revenue rows."""
+from pipeline_paths import LEGACY_INPUT
 from theme50 import read, segs, Path, csv, collections
 from theme50 import json, out, themes, norm
 from theme_finance import financial_companies, finance_rule
@@ -18,7 +19,7 @@ for row in read(src/'companies.csv'):
     receipt = reports.get(code,'')
     count = len(segs.get(code,[]))
     missing = row['has_workbook'].lower()=='false' and not count
-    present = bool(receipt and Path('input', receipt, receipt+'.xml').is_file())
+    present = bool(receipt and LEGACY_INPUT.joinpath( receipt, receipt+'.xml').is_file())
     status = ('에픽 원본 없음' if missing else '사업부 행 없음' if not count
               else '분류 가능' if present else '공시 수집 필요')
     older=fallback.get(code,[])

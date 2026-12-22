@@ -1,4 +1,5 @@
 """Offline evaluation only, no reranking or feedback to extractors."""
+from pipeline_paths import DART_XML
 from holdout100 import OUT,s,hashlib,csv,Path,Filing
 from table_search50 import SCALES
 from revenue_key50 import extract
@@ -38,7 +39,7 @@ for c,name,n in sample:
         keys={r[4]:r for r in extract(a)}
         for r in keys.values():refs.append(dict(zip('코드 회사 접수번호 범위 기간 매출액_원 원문행 원문단위 ACONTEXT'.split(),r)))
     except (ValueError,IndexError,KeyError,AssertionError) as e:
-        raw=Path('../../dart_xml_20261212/main',c,n+'.xml').read_text(encoding='utf-8-sig')
+        raw=DART_XML.joinpath(c,n+'.xml').read_text(encoding='utf-8-sig')
         sec=raw.partition('AASSOCNOTE="D-0-3-2-0"')[2].partition('AASSOCNOTE="D-0-3-3-0"')[0]
         referr='연결재무제표 구간에 표 없음' if '<TABLE ' not in sec else '표준 연결 매출 태그 없음' if 'ACODE="ifrs-full_Revenue"' not in sec else '연결 매출 기간 또는 단위 확인 필요'
         keys={}

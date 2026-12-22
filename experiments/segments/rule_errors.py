@@ -44,7 +44,7 @@ for kind,count in Counter(x['분류'] for x in out).most_common():
  page.append(f'<details open><summary>{kind} · {count}행</summary><table><tr><th>기업</th><th>공시 ↔ 에픽</th><th>규칙</th><th>에픽</th><th>근거</th></tr>')
  for x in out:
   if x['분류']==kind:
-   page.append(f"""<tr><td><a href="../../../input/{x['접수번호']}/{x['접수번호']}.xml">{escape(x['기업'])}</a></td><td>{escape(x['공시명'])} ↔ {escape(x['에픽명'])}</td><td>{money(x['규칙원'])}</td><td><a href="../../epic_excel/{x['종목코드']}.xlsx">{money(x['에픽원'])}</a></td><td>{escape(x['근거'])}</td></tr>""")
+   page.append(f"""<tr><td><a href="../../../../../data/legacy_input/{x['접수번호']}/{x['접수번호']}.xml">{escape(x['기업'])}</a></td><td>{escape(x['공시명'])} ↔ {escape(x['에픽명'])}</td><td>{money(x['규칙원'])}</td><td><a href="../../epic_excel/{x['종목코드']}.xlsx">{money(x['에픽원'])}</a></td><td>{escape(x['근거'])}</td></tr>""")
  page.append('</table></details>')
 (OUT/'differences.html').write_text(''.join(page)+'</html>',encoding='utf8')
 

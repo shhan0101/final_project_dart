@@ -44,7 +44,7 @@ def descriptions(section):
 def sections_of(f:dict)->dict[str,str]:
     n=f['receipt']
     if not re.fullmatch(r'\d{14}',n):raise ValueError('접수번호 오류')
-    b=(c.BASE/'input'/n/(n+'.xml')).read_bytes()
+    b=(c.BASE.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     if hashlib.sha256(b).hexdigest()!=f['sha256']:raise ValueError('원문 변경')
     s=b.decode('utf-8-sig').split('AASSOCNOTE="D-0-2-0-0"')[1].split('AASSOCNOTE="D-0-3-0-0"')[0]
     titles=list(re.finditer(r'<TITLE\b.*?</TITLE>',s,re.S))

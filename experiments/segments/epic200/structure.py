@@ -17,7 +17,7 @@ def sec(title):
     return '기타'
 def scan(r):
     n=r['receipt']
-    raw=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+    raw=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     assert hashlib.sha256(raw).hexdigest()==r['sha256'],n
     xml=raw.decode('utf-8-sig')
     ix=[m.start() for m in re.finditer('<TABLE ',xml)]

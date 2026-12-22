@@ -1,4 +1,5 @@
 """Bundle read-only text and tables from DART II for offline segment review."""
+from pipeline_paths import LEGACY_INPUT
 import re,html,gzip,base64,json
 from pathlib import Path
 
@@ -38,7 +39,7 @@ def bundle(data):
  docs={}
  for d in data:
   n=d['receipt']
-  s=Path('input',n,n+'.xml').read_text(encoding='utf-8-sig')
+  s=LEGACY_INPUT.joinpath(n,n+'.xml').read_text(encoding='utf-8-sig')
   docs[n]=pack(s.partition('AASSOCNOTE="D-0-2-0-0"')[2].partition('AASSOCNOTE="D-0-3-0-0"')[0])
  annual=Path('results/LG_2025_II_20260706000276.html')
  if annual.exists():docs['20260706000276']=pack(annual.read_text(encoding='utf8'),True)

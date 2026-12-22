@@ -4,7 +4,7 @@ def scan():
     reports={r['receipt']:r for r in read(ROOT/'results/2026Q3/reports.csv')}
     for x in load(DEST/'filing_first/filings.json'):
         n=x['receipt']
-        b=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+        b=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
         if sha(b)!=reports[n]['sha256']:raise ValueError(n)
         raw=b.decode('utf-8-sig')
         scope,m,ts,txt=c.locate(raw,'ifrs-full_Revenue',separate_only=True)

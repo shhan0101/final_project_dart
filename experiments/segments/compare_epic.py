@@ -180,7 +180,7 @@ def render(batch,old=False):
   sample=' '.join(key for key,group in groups.items() if code in group)
   section=f"""<details data-status="{state}" data-review="{int(bool(flag))}" data-sample="{sample}"><summary><b>{name} <small>{code}</small></b><strong class="{color}">{state}</strong><span>{a['근접']} / {a['비교']} 부문 근접</span><span>{flag.replace('후보',' ') or '전사 '+a['전사판정']}</span></summary>
   <article><p>전사 누적　DART {money(a['코드전사'])}　에픽 {money(a['에픽전사'])}　차이 {money(a['전사차액'])} 백만원</p>
-  <p>{esc(a['비고'])}</p><p><a href="../../epic_excel/{code}.xlsx">에픽 엑셀</a>　<a href="../../../input/{a['접수번호']}/{a['접수번호']}.xml">DART 원문 XML</a>　{a['접수번호']}　{sample}</p>"""
+  <p>{esc(a['비고'])}</p><p><a href="../../epic_excel/{code}.xlsx">에픽 엑셀</a>　<a href="../../../../../data/legacy_input/{a['접수번호']}/{a['접수번호']}.xml">DART 원문 XML</a>　{a['접수번호']}　{sample}</p>"""
   rows=[t for t in segments if t['종목코드']==code]
   if rows:
    section+='<div><table><tr><th>코드 부문 / 기준</th><th>에픽 부문</th><th>코드 누적</th><th>에픽 누적</th><th>차이율</th><th>원문 3개월</th><th>에픽 9월</th><th>검토 후보 누적</th><th>원문 셀</th></tr>'

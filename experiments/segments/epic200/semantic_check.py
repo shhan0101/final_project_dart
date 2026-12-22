@@ -7,7 +7,7 @@ from reconcile import key, similarity
 
 def tables(r, selected=None):
     n=r['receipt']
-    b=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+    b=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     if sha(b)!=r['sha256']: raise ValueError(n)
     xml=b.decode('utf-8-sig')
     starts=[m.start() for m in re.finditer('<TABLE ',xml)]

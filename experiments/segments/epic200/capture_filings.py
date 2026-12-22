@@ -35,7 +35,7 @@ cases=[
 ('20261113000671',969,'tire_total',1230,'수익으로 인식한 금액의 상세내역 당분기 (단위 : 천원)')]
 css="""body{margin:0;font:16px/1.5 'Malgun Gothic',sans-serif;color:#111}main{padding:21px;background:white}p{margin:0 0 12px}footer{margin-top:8px}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.42}td,th{border:1px solid #707780;padding:6px;word-break:keep-all}th,.head{background:#e6eaef;text-align:center;font-weight:500}td.num{text-align:right;white-space:nowrap}"""
 def render(n,j,width,title):
-    b=(root/'input'/n/(n+'.xml')).read_bytes()
+    b=(root.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
     assert hashlib.sha256(b).hexdigest()==reports[n]['sha256']
     s=b.decode('utf-8-sig')
     start=[m.start() for m in re.finditer('<TABLE ',s)][j-1]
@@ -86,7 +86,7 @@ if __name__=='__main__':
     for n,key,part,stop in [('20261116001265','cj_section','2. 주요 제품 및 서비스',None),
                              ('20261113001140','naver_section','2. 주요 제품 및 서비스','검색은 이용자의'),
                              ('20261113001140','naver_note','4. 매출 및 수주상황',None)]:
-        b=(root/'input'/n/(n+'.xml')).read_bytes()
+        b=(root.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
         assert hashlib.sha256(b).hexdigest()==reports[n]['sha256']
         fragment=b.decode('utf-8-sig').split(part+'</TITLE>',1)[1].split('<TABLE ',1)[0]
         excerpt=' '.join(html.unescape(re.sub('<[^>]+>',' ',fragment)).split())

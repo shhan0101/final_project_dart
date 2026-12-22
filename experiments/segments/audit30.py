@@ -1,3 +1,4 @@
+from pipeline_paths import LEGACY_INPUT, XBRL_NOTES
 import csv, random, re
 from pathlib import Path
 from decimal import Decimal
@@ -12,7 +13,7 @@ fixed=['005930','105840','000660']
 sample=[next(r for r in reports if r['code']==c) for c in fixed]+random.Random(20260930).sample([r for r in reports if r['code'] not in fixed],27)
 def xml(r:dict)->str:
     n=r['receipt']
-    return (BASE/'input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
+    return (LEGACY_INPUT/n/(n+'.xml')).read_text(encoding='utf-8-sig')
 def notes(s:str)->str:
     return s.split('AASSOCNOTE="D-0-3-3-0"')[-1].split('AASSOCNOTE="D-0-3-4-0"')[0] if 'AASSOCNOTE="D-0-3-3-0"' in s else ''
 def clean(s:str)->str:
@@ -46,7 +47,7 @@ def tsv(z:ZipFile,name:str,cohort=None)->Iterator[list[str]]:
 def read_xbrl(cohort=None)->tuple:
     dims=defaultdict(dict)
     values=defaultdict(set)
-    with ZipFile(BASE/'data/notes.zip') as z:
+    with ZipFile(XBRL_NOTES) as z:
         dates={a[0]:a[2][:10].replace('-','') for a in tsv(z,'sub',cohort)}
         for a in tsv(z,'cntxt',cohort):
             if a[8:10]==['2026-01-01','2026-09-30']:
@@ -66,7 +67,7 @@ def audit()->None:
     details,summary=[],[]
     for i,r in enumerate(sample):
         n,cik=r['receipt'],r['cik']
-        if hashlib.sha256((BASE/'input'/n/(n+'.xml')).read_bytes()).hexdigest()!=r['sha256']:
+        if hashlib.sha256((LEGACY_INPUT/n/(n+'.xml')).read_bytes()).hexdigest()!=r['sha256']:
             summary.append(dict(company=r['name'],code=r['code'],receipt=n,result='XML 변경 감지, 재검증 보류'))
             continue
         s=xml(r)

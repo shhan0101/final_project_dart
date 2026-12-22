@@ -1,8 +1,8 @@
 from pathlib import Path
 import csv,zipfile,io,hashlib,collections,re,sys,concurrent.futures as cf
 from lxml import etree as ET
-root=Path('dart_xml_20261212')
-root.mkdir(exist_ok=True)
+root=Path(__file__).resolve().parent / 'data/dart_xml_20261212'
+root.mkdir(parents=True, exist_ok=True)
 archive=zipfile.ZipFile(sys.argv[1])
 manifest=archive.read(next(i for i in archive.namelist() if i.endswith('/manifest_all.csv')))
 (root/'manifest_all.csv').write_bytes(manifest)

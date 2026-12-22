@@ -46,7 +46,7 @@ def derive(x,report):
                 continue
         result.append((p['table'],kind,dict(roots=r,bridges=b)))
     n=x['receipt']
-    xml=(ROOT/'input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
+    xml=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_text(encoding='utf-8-sig')
     chosen={p['table'] for p in x['plans']}
     # Include untagged note tables, even if absent from the initial XBRL index.
     candidates={j for j,m in enumerate(re.finditer(r'<TABLE ',xml),1)

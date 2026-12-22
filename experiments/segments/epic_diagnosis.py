@@ -205,7 +205,7 @@ def analyze():
   summary.append({**meta,'기존':state,'그룹':g,'판정':cat,'근거':msg,'기존코드부문':original,'에픽구분':' · '.join(ep),'기존차이수':len(bad),'추가후보수':len(z),'금액조합수':len(namesets),'한후보최대근접행':best,'에픽전행근접후보':','.join(full),'기준점검':risk})
   lines=''.join(f"<li>{esc(r['사업부'])} {money(r['코드누적'])}　↔　{esc(r['에픽사업부'])} {money(r['에픽누적'])}　차액 {money(r['차액'])}</li>"for r in bad)
   if full:msg+=' / 에픽 전 행과 근접한 후보 번호 '+', '.join(full)
-  blocks.append(f"""<details data-full="{int(bool(full))}" data-group="{g}" data-category="{cat}" data-flag="{int('통과' in risk)}"><summary><b>{esc(n)} · {c}</b> <span>{cat}</span> <span>{len(bad)}행 차이 / 추가 후보 {len(z)}개</span></summary><article>{esc(msg)}<p>기존　{esc(original) or '미확정'}<br>에픽　{esc(' · '.join(ep)) or '비교 대상 없음'}</p><ul>{lines}</ul><ol>{''.join(sub)}</ol><a href="../../../input/{a['접수번호']}/{a['접수번호']}.xml">원문 XML</a>　<a href="../../epic_excel/{c}.xlsx">에픽 엑셀</a></article></details>""")
+  blocks.append(f"""<details data-full="{int(bool(full))}" data-group="{g}" data-category="{cat}" data-flag="{int('통과' in risk)}"><summary><b>{esc(n)} · {c}</b> <span>{cat}</span> <span>{len(bad)}행 차이 / 추가 후보 {len(z)}개</span></summary><article>{esc(msg)}<p>기존　{esc(original) or '미확정'}<br>에픽　{esc(' · '.join(ep)) or '비교 대상 없음'}</p><ul>{lines}</ul><ol>{''.join(sub)}</ol><a href="../../../../../data/legacy_input/{a['접수번호']}/{a['접수번호']}.xml">원문 XML</a>　<a href="../../epic_excel/{c}.xlsx">에픽 엑셀</a></article></details>""")
  assert len(summary)==200 and len(diffs)==57 and len(review)==26
  for group in ['미확정','단일부문','복수부문']:
   subset=[a for a in summary if a['그룹']==group]

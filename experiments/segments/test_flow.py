@@ -10,7 +10,8 @@ def test_one_company_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     # Fixture includes narrative beyond the previous 2,500-character cutoff.
     document = '<TITLE AASSOCNOTE="D-0-2-0-0">사업의 내용</TITLE>' + '가'*2600 + '원전 계측기'
     b = document.encode()
-    folder = tmp_path/'input'/'123'
+    monkeypatch.setattr(c, 'LEGACY_INPUT', tmp_path/'data/legacy_input')
+    folder = c.LEGACY_INPUT/'123'
     folder.mkdir(parents=True)
     (folder/'123.xml').write_bytes(b)
     for name in ('themes.json','schema.sql'):

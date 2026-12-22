@@ -36,20 +36,33 @@ def extract(c):
     if not rs:return '없음',[],[],'전사 영업수익만 확인돼 사업부 비교에서 제외했습니다.'
     if any(geo(r[6]) for r in rs):
         alt,items=product_rows(index(dict(code=c))['tables'],tot)
-        return alt,items,[],{'별도':'연결 보고부문은 하나입니다. 사업별 금액은 별도재무제표 기준으로 비교합니다.','품목':'자동차부품 사업의 주요 제품별 매출입니다.','없음':'사업별 금액을 확인하지 못했습니다.'}.get(alt,'')
+        return alt,items,[],{'별도':'연결 보고부문은 하나입니다. 사업별 금액은 별도재무제표 기준으로 비교합니다.','품목':'공시 주요 제품별 매출입니다.','없음':'사업별 금액을 확인하지 못했습니다.'}.get(alt,'')
     if any('고객과의 계약' in r[6] for r in rs):
         return '없음',[],[],'공시 수익 유형과 판매경로는 사업부가 아니므로 제외했습니다.'
     gross=all(r[10] and r[8] for r in rs) and any(int(r[10])!=int(r[8]) for r in rs)
+    gross_refs={}
+    if gross:
+        tables=index(dict(code=c))['tables']
+        for row in rs:
+            key=row[4]
+            for h in re.findall(r'R\d+C\d+',row[11]):
+                try:
+                    if amount(tables[key],h)==int(row[10]):
+                        gross_refs[id(row)]=key+':'+h
+                        break
+                except (KeyError,ValueError,ArithmeticError,TypeError):continue
+        # If the amount cannot be traced, retain the original selected basis.
+        gross=len(gross_refs)==len(rs)
     for r in rs:
         label=r[6].replace(' &',' & ').replace('  ',' ').replace('기 타','기타').strip()
         v=int(r[10] if gross else r[7])
         ref=r[11] if r[11].startswith('T') else r[4]+':'+r[11]
-        if gross:ref=r[4]+':'+r[11].split(',')[1]
+        if gross:ref=gross_refs[id(r)]
         ls=adj if v<0 or re.search('조정|제거|상계',label) else data
         found=next((x for x in ls if x[0]==label),None)
         if found:found[1]+=v;found[2]+=' · '+ref
         else:ls.append([label,v,ref])
     if gross:
-        adj.append(['내부매출 제거',sum(int(r[8])-int(r[10]) for r in rs),rs[0][4]+' 내부매출액'])
+        adj.append(['내부매출 제거',sum(int(r[8])-int(r[10]) for r in rs),' · '.join(r[4]+' '+r[11] for r in rs if r[8]!=r[10])])
         note='조정 전 사업부 매출을 비교합니다. 내부매출 제거액은 아래에 따로 표시했습니다.'
     return kind,data,adj,note

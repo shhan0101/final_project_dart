@@ -4,8 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 
-HERE=Path(__file__).resolve().parent
-BASE=HERE/'results/all_table_candidates'
+from pipeline_paths import SEGMENTS as HERE, CANDIDATES as BASE, DART_XML
+
 LIVE=__name__=='__main__' and '--live' in sys.argv
 
 def guard(event,args):
@@ -18,7 +18,7 @@ def guard(event,args):
         return
     if not LIVE and '--replay' in sys.argv and p==HERE/'stage1_replay.json':
         return
-    if p.is_relative_to(HERE.parents[1]/'dart_xml_20261212/main') and p.suffix=='.xml':
+    if p.is_relative_to(DART_XML) and p.suffix=='.xml':
         return
     if p.is_relative_to(HERE/'results') or p.suffix.lower() in {'.csv','.xls','.xlsx','.sqlite','.db','.jsonl','.xml','.tsv','.json'}:
         raise PermissionError(p)

@@ -51,7 +51,7 @@ def clean(s: str) -> str:
 def sources(receipt: str, expected: str, tables: list[int]) -> dict[str,str]:
     if not re.fullmatch(r"\d{14}",receipt):
         raise ValueError("receipt")
-    data = (ROOT/"input"/receipt/(receipt+".xml")).read_bytes()
+    data = (ROOT.parents[1]/'data/legacy_input'/receipt/(receipt+".xml")).read_bytes()
     if hashlib.sha256(data).hexdigest()!=expected:
         raise ValueError("hash mismatch")
     xml = data.decode("utf-8-sig")

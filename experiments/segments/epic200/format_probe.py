@@ -9,7 +9,7 @@ def probe():
     reports={r['receipt']:r for r in read(ROOT/'results/2026Q3/reports.csv')}
     coverage={r['receipt']:r for r in read(DEST.parent/'parent_only/coverage.csv')}
     def table(n,j):
-        b=(ROOT/'input'/n/(n+'.xml')).read_bytes()
+        b=(ROOT.parents[1]/'data/legacy_input'/n/(n+'.xml')).read_bytes()
         assert sha(b)==reports[n]['sha256']
         s=b.decode('utf-8-sig')
         a=[m.start() for m in re.finditer('<TABLE ',s)][j-1]

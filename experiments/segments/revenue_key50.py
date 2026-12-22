@@ -1,4 +1,5 @@
 """Read the two 2026 Q3 consolidated sales contexts independently of segment sums."""
+from pipeline_paths import DART_XML
 from pathlib import Path
 import csv, re, html
 def clean(x):
@@ -7,7 +8,7 @@ from decimal import Decimal
 
 def extract(company,*,separate=False):
     code, receipt = company['code'], company['receipt']
-    xml = Path('../../dart_xml_20261212/main',code,receipt+'.xml').read_text(encoding='utf-8-sig')
+    xml = DART_XML.joinpath(code,receipt+'.xml').read_text(encoding='utf-8-sig')
     section=4 if separate else 2
     member='SeparateMember' if separate else 'ConsolidatedMember'
     lo = xml.index(f'AASSOCNOTE="D-0-3-{section}-0"')

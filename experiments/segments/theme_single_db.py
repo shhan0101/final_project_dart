@@ -1,3 +1,4 @@
+from pipeline_paths import LEGACY_INPUT
 from theme50 import *
 from dotenv import dotenv_values
 import psycopg
@@ -31,7 +32,7 @@ def prepare():
  seg=[];pred=[];report=[]
  for f in sample:
   code,n=f['code'],f['receipt']
-  assert hashlib.sha256(Path('input',n,n+'.xml').read_bytes()).hexdigest()==hashes[n]
+  assert hashlib.sha256(LEGACY_INPUT.joinpath(n,n+'.xml').read_bytes()).hexdigest()==hashes[n]
   d=json.loads((out/'single'/(code+'.json')).read_text(encoding='utf8'))
   assert d['receipt']==n and d['code']==code and [x['source'] for x in d['rows']]==segs[code]
   blocks=parse(f)
