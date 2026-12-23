@@ -1,6 +1,15 @@
 from pathlib import Path
 import csv,collections,hashlib,re,concurrent.futures as cf
-root=Path(__file__).resolve().parent / 'data/dart_xml_20261212'
+import sys
+
+# Support both direct script execution and python -m from the project root.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from revenue_extraction.pipeline_paths import DART_ARCHIVE as root, DART_XML, RESULTS
+
+ETF_SCOPE = RESULTS / 'etf_theme_scope_2026Q3.csv'
+
 def read(p):
  with p.open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
 def write(n,rows,keys):
@@ -11,7 +20,7 @@ def field(data,tag):
  return m[1].decode('utf-8','replace').strip() if m else ''
 def check(r):
  src=root/r['경로']
- dst=root/('main' if r['구분']=='본문' else 'attachments')/r['종목코드']/src.name
+ dst=(DART_XML if r['구분']=='본문' else root/'attachments')/r['종목코드']/src.name
  if not src.exists():src=dst
  data=src.read_bytes()
  assert hashlib.sha256(data).hexdigest()==r['SHA256']
@@ -34,6 +43,7 @@ def check(r):
  r['끝바이트_미포함']=b if ok else ''
  return r
 def run():
+ etf=read(ETF_SCOPE)
  rows=read(root/'xml_index.csv')
  mf=read(root/'manifest_all.csv')
  expected={x['접수번호'] for x in mf if x['상태']=='ok'}
@@ -45,7 +55,6 @@ def run():
  main=[r for r in rows if r['구분']=='본문']
  strict=[r for r in rows if r['검사결과']!='정상']
  q3={x['종목코드']:x for x in main if x['결산기']=='2026.09'}
- etf=read(Path('experiments/segments/results/etf_theme_scope_2026Q3.csv'))
  scoped=[dict(종목코드=x['company_code'],회사=x['company_name'],**{k:q3.get(x['company_code'],{}).get(k,'') for k in ('종류','접수번호','경로','사업내용구간','시작바이트','끝바이트_미포함')}) for x in etf]
  latest={r['종목코드']:r for r in sorted(main,key=lambda x:x['결산기']) if r['결산기']<'2026.09'}
  for x in scoped:
@@ -63,4 +72,7 @@ def run():
  print('ETF missing',[x['회사'] for x in scoped if not x['접수번호']][:20])
  print('structure',collections.Counter(x['문서경계'] for x in rows),collections.Counter(x['사업내용구간'] for x in main))
  print('total, main, strict errors, bytes, unique companies',len(rows),len(main),len(strict),sum(int(x['바이트']) for x in rows),len(set(x['종목코드'] for x in main)))
-if __name__=='__main__':run()
+if __name__ == "__main__":
+    import argparse
+    argparse.ArgumentParser(description="Rebuild the 2026-09 DART and ETF indexes.").parse_args()
+    run()

@@ -59,7 +59,7 @@ ETF 태그는 DB 원본을 사용한다. 화면의 순도는 공시 매출 항�
 
 ### 4. 공시 XML과 점검 파일 배치
 
-팀에서 받은 원본 묶음을 **각 개발자 PC의 저장소 루트 아래**에 풀어 둔다. GitHub나 Supabase에 XML을 업로드할 필요가 없다. 압축을 푼 뒤 `dart_xml_20261212` 폴더가 두 번 중첩되지 않도록 한다.
+팀에서 받은 XML과 색인 CSV가 이미 아래 구조로 준비돼 있다면 전처리는 건너뛴다. 원본 ZIP만 받았다면 아래의 [원본 ZIP 전처리](#원본-zip-전처리)를 먼저 진행한다. GitHub나 Supabase에 XML을 업로드할 필요가 없다. 압축을 푼 뒤 `dart_xml_20261212` 폴더가 두 번 중첩되지 않도록 한다.
 
 ```text
 저장소 루트/
@@ -89,6 +89,24 @@ Test-Path "$dart\xml_index.csv"
 Test-Path "$dart\ETF_202609.csv"
 Get-FileHash .\experiments\segments\results\etf765_tags_202609\all_market_audit_202609\all_2662.csv -Algorithm SHA256
 ```
+
+#### 원본 ZIP 전처리
+
+[전처리 도구](revenue_extraction/preprocessing/)는 `run.cmd`와 별도로 실행한다. 2026년 9월 대상의 원본 묶음에 맞춰져 있다. 기존 색인 CSV를 다시 쓰므로 처음 준비할 때만 실행하고, 기존 자료를 재처리할 때는 먼저 백업한다.
+
+1. [check_dart_archive.py](revenue_extraction/preprocessing/check_dart_archive.py)는 하위 폴더에 `manifest_all.csv`가 있고 공시별 `종목코드_접수번호.zip`을 포함한 묶음을 읽는다. `data/dart_xml_20261212/`에 본문과 첨부를 구분해 풀고 XML 해시와 초기 색인을 기록한다.
+2. [index_dart_xml.py](revenue_extraction/preprocessing/index_dart_xml.py)는 정상 접수번호 10,420건과 XML 해시를 확인하고 사업 내용 구간을 점검한다. 팀에서 받은 대상 목록 `experiments/segments/results/etf_theme_scope_2026Q3.csv`가 필요하다. 검토 폴더의 XML을 본문·첨부 폴더로 옮길 수 있으며, `xml_index.csv`를 갱신하고 `ETF_202609.csv`를 생성한다.
+
+저장소 루트의 PowerShell에서 ZIP 경로를 실제 파일 위치로 바꿔 실행한다.
+
+```powershell
+$py = ".\experiments\segments\.venv\Scripts\python.exe"
+& $py -X utf8 .\revenue_extraction\preprocessing\check_dart_archive.py "D:\DART\bundle.zip"
+if ($LASTEXITCODE -ne 0) { throw "ZIP 검사 실패" }
+& $py -X utf8 .\revenue_extraction\preprocessing\index_dart_xml.py
+```
+
+결과의 `missing.csv`, `review.csv`, `business_check.csv`를 확인한다. 전처리 두 단계에서 `all_2662.csv`는 생성하지 않는다.
 
 ### 5. 추출 실행
 
@@ -124,6 +142,7 @@ Set-Location ..
 | 찾는 항목 | 위치 |
 |---|---|
 | 매출 추출기와 테스트 | [revenue_extraction/](revenue_extraction/) |
+| 원본 ZIP 검증과 XML 색인 | [revenue_extraction/preprocessing/](revenue_extraction/preprocessing/) |
 | 로컬 가상환경과 실행 데이터 | `experiments/segments/` (Git 제외) |
 | 테마 매칭 | [theme_match_v2/](theme_match_v2/) |
 | 모듈 연결 설계 | [integration/](integration/) |

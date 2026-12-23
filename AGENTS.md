@@ -51,6 +51,7 @@ data/                              로컬 원본 데이터, Git 제외
 ├─ legacy_input/<접수번호>/<접수번호>.xml  과거 실험용 공시 본문
 └─ xbrl/notes.zip                   과거 실험용 XBRL 주석
 revenue_extraction/                기본 추출·검산 코드와 테스트
+├─ preprocessing/                  DART ZIP 검증·압축 해제와 XML 색인
 ├─ pipeline_paths.py               공통 입력·결과 경로
 └─ run_pipeline33.py               run.cmd 실행 진입점
 theme_match_v2/                    테마 매칭
