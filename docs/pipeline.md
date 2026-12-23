@@ -68,7 +68,7 @@
 
 실험 결과는 `results/etf765_tags_202609/discontinued/<RUN_ID>/`에 저장한다. 설정·공시 해시·셀·결정은 `frozen-*.json`, 요약은 `summary-*.csv`다. 보류가 있으면 저장 후 오류로 종료한다. 기존 ID를 재사용하지 않는다.
 
-`experiments/segments`에서 `.\legacy.cmd audit_discontinued22.py RUN_ID`로 고정본의 원문 금액과 반례를 확인한다. 검산 파일은 저장소의 `outputs/<RUN_ID>/`에 기록한다. 이 옵션은 일반 실시간 배치의 기본 경로에 영향을 주지 않는다.
+[보관 브랜치](https://github.com/shhan0101/final_project_dart/tree/codex/archive-before-cleanup)의 `experiments/segments`에서 `.\legacy.cmd audit_discontinued22.py RUN_ID`로 고정본의 원문 금액과 반례를 확인한다. 검산 파일은 저장소의 `outputs/<RUN_ID>/`에 기록한다. 이 옵션은 일반 실시간 배치의 기본 경로에 영향을 주지 않는다.
 
 ## 결과를 찾는 순서
 

@@ -1,10 +1,9 @@
 """Offline stage 1 discovery, no rankings or product attribution."""
-from pipeline_paths import EXPERIMENTS, CODE_DIR as HERE, DART_XML as ROOT, RESULTS as BASE, CANDIDATES as OUT
+from pipeline_paths import CODE_DIR as HERE, DART_XML as ROOT, RESULTS as BASE, CANDIDATES as OUT
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-import json, os, re, sys
+import os, re, sys
 
 from detail_limits import rounding_limit,total_scale
 
@@ -312,43 +311,3 @@ def scan(job):
         except (ValueError,ArithmeticError,KeyError,IndexError) as exc:
             out['errors'].append([t.id,type(exc).__name__,str(exc)[:80]])
     return out
-
-def jobs():
-    for market,path,key in zip(('KOSPI','KOSDAQ'),INPUTS,(KP,KD)):
-        raw=path.read_bytes()
-        if sha256(raw).hexdigest()!=key:
-            raise ValueError('공시 입력 해시 불일치')
-        data=map(json.loads,raw.splitlines()) if market=='KOSPI' else json.loads(raw)['rows']
-        for d in data:
-            yield market,d['code'],d['name'],d['receipt'],d.get('sha',''),d.get('st',{})
-
-def main():
-    work=list(jobs())
-    assert len({x[1] for x in work})==len(work)==2663
-    OUT.mkdir(exist_ok=True)
-    config=dict(inputs=[KP,KD],period='2026.09 TQA',retries=0,model=False,
-                files={n:sha256(((EXPERIMENTS if n == 'discover_filing_axes.py' else HERE) / n).read_bytes()).hexdigest() for n in
-                       ('all_table_candidates.py','revenue_text_search.py','discover_filing_axes.py','segment_axis_rules.py',
-                        'table_search50.py','extract_selected.py','verify_selected.py','revenue_rescue.py','axis828_report.py')})
-    stage=OUT/('run-'+str(os.getpid())+'.tmp')
-    with stage.open('xb') as fp, ProcessPoolExecutor(12) as pool:
-        for i,r in enumerate(pool.map(scan,work,chunksize=2),1):
-            fp.write((json.dumps(r,ensure_ascii=False,separators=(',',':'))+'\n').encode())
-            if i%200==0:
-                print(i,flush=True)
-    digest=sha256(stage.read_bytes()).hexdigest()
-    dest=OUT/digest
-    dest.mkdir(exist_ok=True)
-    if not (dest/'filings.jsonl').exists():
-        stage.rename(dest/'filings.jsonl')
-    else:
-        if sha256((dest/'filings.jsonl').read_bytes()).hexdigest()!=digest:
-            raise ValueError('후보 파일 해시 불일치')
-        stage.unlink()
-    config['sha256']=digest
-    meta=json.dumps(config,sort_keys=True,indent=2).encode()
-    (dest/(sha256(meta).hexdigest()+'.json')).write_bytes(meta)
-    print(dest)
-
-if __name__=='__main__':
-    main()

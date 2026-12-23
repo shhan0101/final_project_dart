@@ -124,16 +124,12 @@ Set-Location ..
 | 찾는 항목 | 위치 |
 |---|---|
 | 매출 추출기와 테스트 | [revenue_extraction/](revenue_extraction/) |
-| 과거 실험과 로컬 실행 환경 | [experiments/segments/](experiments/segments/) |
+| 로컬 가상환경과 실행 데이터 | `experiments/segments/` (Git 제외) |
 | 테마 매칭 | [theme_match_v2/](theme_match_v2/) |
 | 모듈 연결 설계 | [integration/](integration/) |
 | 웹 화면과 API | [프론트엔드](web/frontend/) · [백엔드](web/backend/) |
 | 공통 경로 | [pipeline_paths.py](revenue_extraction/pipeline_paths.py) |
 | 실행별 산출물 | `experiments/segments/results/all_table_candidates/pipeline33/<RUN_ID>/` |
-| 33개사 고정본 CSV 내보내기 | [export_detail33.py](experiments/segments/export_detail33.py) |
-| 평가 전용 비교 | [review_pipeline33.py](experiments/segments/review_pipeline33.py) |
-| DB 협업 | [Supabase 안내](docs/database/supabase_team/README.md) |
+| 이전 실험과 도구 | [보관 브랜치](https://github.com/shhan0101/final_project_dart/tree/codex/archive-before-cleanup) |
 
 한경 자료는 [저장소 지침](AGENTS.md)에 따라 결과 고정 후 별도 평가에서만 사용한다. 기본 실행에는 평가, CSV 내보내기, DB 업로드가 포함되지 않는다.
-
-[평가 자료 수집 도구](tools/evaluation/) · [이전 화면 실행 도구](tools/viewer/) · [과거 실험 안내](experiments/segments/README.md)

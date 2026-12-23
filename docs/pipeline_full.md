@@ -498,7 +498,7 @@ flowchart TD
 <a id="stop-effect"></a>
 ### 5.2 별도 차감으로 실제로 달라진 결과
 
-[708개사 비교 코드](../experiments/segments/check_discontinued_v4_708.py)로 기존 3개 배치의 고유 종목 708개를 고정하고 같은 당기 DART 원문으로 XBRL 검산을 두 번 실행했다. 원표에 이미 있는 조정과 중단영업 부문 제외는 양쪽 모두 유지했다. 비교한 변수는 별도 주석 금액을 차감하는 `final_adjustment` 하나다.
+[708개사 비교 코드](https://github.com/shhan0101/final_project_dart/blob/30bebc10a8e35cf7ec14175dc7c4065defa6b14b/experiments/segments/check_discontinued_v4_708.py)로 기존 3개 배치의 고유 종목 708개를 고정하고 같은 당기 DART 원문으로 XBRL 검산을 두 번 실행했다. 원표에 이미 있는 조정과 중단영업 부문 제외는 양쪽 모두 유지했다. 비교한 변수는 별도 주석 금액을 차감하는 `final_adjustment` 하나다.
 
 | 측정값 | 별도 차감 끔 | 별도 차감 켬 |
 |---|---:|---:|
@@ -760,7 +760,7 @@ Python은 다른 사업부로 확인되는 행을 제외한다. 귀속이 모호
 | 최종 30% 판정 | 미분류 잔액만으로 제외 | 비교 집계에서 잔액 기준 적용 | 공시 기타와 미분류 잔액을 합산해 제외 |
 | 3차 | 당시 실행 설정에 따름 | 미실행 | 옵션 지정 시 Python 통합·검토 기록 |
 
-[독립 탐색 파일](../experiments/segments/pilot_detail20.py)은 별도 실험용이며 기본 실행기가 호출하지 않는다. 이 실험은 CJ와 삼성전자를 포함한 세부 탐색 대상 20개사 69개 사업부를 사용했다. 과거 728개사 집계에 더한 기존 테스트 20개사와 표본이 다르다. 재탐색 방식까지 달랐으므로 그 결과를 독립 탐색 하나의 효과로 해석할 수 없다.
+[독립 탐색 파일](https://github.com/shhan0101/final_project_dart/blob/30bebc10a8e35cf7ec14175dc7c4065defa6b14b/experiments/segments/pilot_detail20.py)은 별도 실험용이며 기본 실행기가 호출하지 않는다. 이 실험은 CJ와 삼성전자를 포함한 세부 탐색 대상 20개사 69개 사업부를 사용했다. 과거 728개사 집계에 더한 기존 테스트 20개사와 표본이 다르다. 재탐색 방식까지 달랐으므로 그 결과를 독립 탐색 하나의 효과로 해석할 수 없다.
 
 ### 과거 기록으로 확인한 변경 영향
 
@@ -780,7 +780,7 @@ Python은 다른 사업부로 확인되는 행을 제외한다. 귀속이 모호
 ### 관련 코드와 검증
 
 - [실행기](../revenue_extraction/run_pipeline33.py) · [대상과 설정](../revenue_extraction/batch33_start.py) · [회사별 2차 처리](../revenue_extraction/batch33_detail.py)
-- [금액 허용 오차와 경계값](../revenue_extraction/detail_limits.py) · [귀속 판단 테스트](../revenue_extraction/test_detail_affiliation.py) · [MCP 테스트](../revenue_extraction/test_detail_mcp.py) · [세부표 선택 테스트](../experiments/segments/test_disclosed.py) · [3차 통합 테스트](../revenue_extraction/test_stage3.py) · [전사 경로 테스트](../revenue_extraction/test_revenue_route.py)
+- [금액 허용 오차와 경계값](../revenue_extraction/detail_limits.py) · [귀속 판단 테스트](../revenue_extraction/test_detail_affiliation.py) · [MCP 테스트](../revenue_extraction/test_detail_mcp.py) · [세부표 선택 테스트](https://github.com/shhan0101/final_project_dart/blob/30bebc10a8e35cf7ec14175dc7c4065defa6b14b/experiments/segments/test_disclosed.py) · [3차 통합 테스트](../revenue_extraction/test_stage3.py) · [전사 경로 테스트](../revenue_extraction/test_revenue_route.py)
 - [표본·비용의 해석](results.md) · [남아 있는 한계](limitations.md)
 
 다음 명령은 프로젝트 루트에서 실행하는 로컬 회귀 검사다. 대규모 모델 배치를 시작하지 않는다.

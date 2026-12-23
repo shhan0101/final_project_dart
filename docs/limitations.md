@@ -1,8 +1,8 @@
 # 한계와 개선사항
 
-기본 추출기는 [revenue_extraction](../revenue_extraction/)으로 이동했다. 가상환경과 회귀 입력, 기존 결과는 여전히 `experiments/segments/`에 의존한다. 과거 실험의 직접 실행에는 [legacy.cmd](../experiments/segments/legacy.cmd)를 사용한다. [로컬 웹 서비스](../web/backend/)는 ETF와 매출 구성 조회를 지원한다. 테마 매칭 V2 연결 전까지 공시 항목명과 27개 테마 예시어로 계산한 추정치만 표시한다. 미분류 비중이 크면 과소 추정할 수 있다.
+기본 추출기는 [revenue_extraction](../revenue_extraction/)으로 이동했다. 가상환경과 회귀 입력, 기존 결과는 여전히 `experiments/segments/`에 의존한다. 과거 실험은 [보관 브랜치](https://github.com/shhan0101/final_project_dart/tree/codex/archive-before-cleanup)에 분리했다. [로컬 웹 서비스](../web/backend/)는 ETF와 매출 구성 조회를 지원한다. 테마 매칭 V2 연결 전까지 공시 항목명과 27개 테마 예시어로 계산한 추정치만 표시한다. 미분류 비중이 크면 과소 추정할 수 있다.
 
-[목차](README.md) · [실행 결과](results.md) · [이전 개선 기록](archive/old_design/segment-improvements.md)
+[목차](README.md) · [실행 결과](results.md) · [이전 개선 기록](https://github.com/shhan0101/final_project_dart/blob/30bebc10a8e35cf7ec14175dc7c4065defa6b14b/docs/archive/old_design/segment-improvements.md)
 
 체크 표시는 해당 처리가 코드에 있음을 뜻한다. 모든 기업에서 정확하다는 의미는 아니다.
 
@@ -60,4 +60,4 @@
 
 ## 보존 및 정리
 
-과거 실험 기록은 [archive/](archive/), 비교 자료는 [evaluation/](evaluation/)에 보관한다. 기존 배포 ZIP은 그대로 유지한다. 과거 실행 코드와 DB 도구는 의존성을 별도로 점검하기 전까지 삭제하지 않는다.
+과거 실험과 평가 자료는 보관 브랜치에서만 확인한다. 기존 실행 결과와 해시는 유지한다.

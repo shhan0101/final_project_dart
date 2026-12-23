@@ -57,22 +57,17 @@ theme_match_v2/                    테마 매칭
 integration/                       모듈 간 연결
 web/frontend/                      웹 화면
 web/backend/                       웹 API
-experiments/segments/              과거 실험과 기존 가상환경
+experiments/segments/              로컬 가상환경과 회귀 입력 (Git 제외)
 └─ results/                        실행 결과와 분리된 평가 산출물
-docs/                              최신 안내 6개와 참고 자료
+docs/                              현재 실행 및 검산 안내
 ├─ README.md                       문서 목차
 ├─ pipeline.md                     실행 모드와 결과 위치
 ├─ extraction.md                   XBRL 및 1·2·3차 처리
 ├─ validation.md                   검산·재탐색·비중 기준
 ├─ results.md                      ETF 대상, 과거 실적과 비용
+├─ detail_basis_plan.md            세부매출 처리
 ├─ limitations.md                  구현 상태와 개선사항
-├─ examples/                       삼성전자·CJ 검토 사례
-├─ database/                       Supabase 팀 자료
-├─ evaluation/                     평가 전용 자료
-├─ assets/                         도식과 이미지
-└─ archive/                        과거 실험·설계·계획
-tools/                             보조 도구
-archive/                           과거 코드와 문서
+└─ pipeline_full.md                전체 처리 흐름
 outputs/                           엑셀 등 내보낸 결과물
 ```
 

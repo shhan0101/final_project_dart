@@ -5,5 +5,5 @@
 
 - 코드와 하위 프로세스 경로는 [pipeline_paths.py](pipeline_paths.py)의 `CODE_DIR`을 따른다.
 - DART 원문과 환경 설정은 저장소 루트 기준으로 찾는다.
-- 기존 `experiments/segments/`에는 가상환경, 로컬 회귀 입력, 과거 실험과 실행 결과가 남아 있다.
+- 기존 `experiments/segments/`에는 가상환경, 로컬 회귀 입력과 실행 결과가 남아 있다.
 - 루트에서 `.\revenue_extraction\test.cmd`로 오프라인 테스트를 실행한다. ETF 스캐너의 프로세스 단위 접근 제한을 유지하기 위해 MCP와 과거 선택표 테스트를 분리한다. 후자는 로컬 회귀 데이터가 필요하다.

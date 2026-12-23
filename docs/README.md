@@ -22,15 +22,6 @@
 | 7개사 23개 사업부 비교, 캐시 비용, 과거 ETF 배치 | [결과와 비용](results.md) |
 | 정확도 점검, 미해결 문제, 보류한 최적화 | [한계와 개선사항](limitations.md) |
 
-## 필요한 자료만 찾기
+## 이전 자료
 
-- **기업 사례** — [삼성전자 원문 안내](examples/samsung_dart_tags.md), [XBRL 발췌](examples/xbrl_example/README.md), [CJ 세부매출](examples/cj-subsegment-results.md), [CJ 누락 분석](examples/segment-cj-trace.md). 과거 사례는 당시 실행 기준이다.
-- **데이터베이스** — [팀 가이드](database/supabase_team/TEAM.md)와 [설정 안내](database/supabase_team/README.md). 원래 배포한 ZIP은 [database/](database/)에 보관했다.
-- **평가 전용** — [evaluation/](evaluation/)에 전사매출 비교, 오차 사례, 표 선택 평가를 모았다. 평가 자료는 [고정 절차](../AGENTS.md)를 거친 뒤에만 연다.
-- **그림** — [assets/](assets/)의 도식은 당시 설계를 나타낸다. 현재 분기는 [파이프라인](pipeline.md)을 따른다.
-
-## 과거 기록
-
-[33개사](archive/experiment_33/) · [50개사](archive/experiment_50/) · [828개사](archive/experiment_828/) · [이전 설계](archive/old_design/) · [이전 계획](archive/old_plans/) · [팀 배포 ZIP 보관 위치](archive/)
-
-이전 기록에는 평가 내용이 섞여 있을 수 있다. 문서 경로와 무관하게 한경에서 유래한 정보는 평가 전용이다. 사례·문서·평가 결과를 추출 프롬프트나 검색 인덱스로 사용하지 않는다.
+[보관 브랜치](https://github.com/shhan0101/final_project_dart/tree/codex/archive-before-cleanup)에서 이전 실험, 비교 도구, 기업 사례와 DB 팀 자료를 확인할 수 있다. 과거 평가 자료는 추출 입력으로 사용할 수 없다.
