@@ -18,7 +18,7 @@ def usage(u):
 
 
 def ledger(dest):
-    from detail_pilot import other_amount,residual,combined_other
+    from detail_pilot import denominator,other_amount,residual,combined_other
     def read(path):
         raw=path.read_bytes()
         assert sha256(raw).hexdigest()==path.stem.split('-')[-1]
@@ -63,9 +63,9 @@ def ledger(dest):
                           other_amount(detail) if accepted else '',
                           ', '.join(c['table']+' '+c['value'] for c in detail['children']) if accepted else parent['table']+' '+parent['value'],
                           ' / '.join(a.get('error') or a.get('reason','') for a in attempts),
-                          f"{combined_other(attempts[0])/parent['krw']:.4%}",
+                          f"{combined_other(attempts[0])/denominator(attempts[0]):.4%}",
                           sum(c['krw'] for c in detail['children']) if accepted else '',detail.get('gap',''),
-                          residual(detail) if partial else 0,f"{combined_other(detail)/parent['krw']:.4%}"])
+                          residual(detail) if partial else 0,f"{combined_other(detail)/denominator(detail):.4%}"])
         per=[Counter(),Counter(),Counter()]
         third=[dict(file=f.name,role='composition',usage=read(f)['usage'])
                for f in (dest/'composition'/x['code']).glob('decision-*.json')]

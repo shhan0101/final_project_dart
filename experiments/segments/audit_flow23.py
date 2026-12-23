@@ -2,7 +2,7 @@
 import csv,io,sys
 import selection_trial50 as trial
 sys.addaudithook(trial.guard)
-from detail_pilot import combined_other,filing,amount,SCALES
+from detail_pilot import denominator,combined_other,filing,amount,SCALES
 from detail_limits import too_much_missing
 from stage3 import eligible
 from pipeline_paths import *
@@ -99,14 +99,14 @@ if __name__=='__main__':
         for v in ds:
             a=v['attempts'];p=v['parent'];first=a[0]
             def ratio(item):
-                return round(combined_other(item)/p['krw'],6) if item['children'] else ''
-            expected=bool(first['hits'] and (first['status'] not in ('부분','일치') or too_much_missing(combined_other(first),p['krw'])))
+                return round(combined_other(item)/denominator(item),6) if item['children'] else ''
+            expected=bool(first['hits'] and (first['status'] not in ('부분','일치') or too_much_missing(combined_other(first),denominator(first))))
             assert (len(a)==2 or bool(first.get('retry_error')))==expected
             retry+=len(a)==2
             kept+=bool(v['children']);adopt+=bool(v['children'] and len(a)==2)
             held+=bool(v.get('parent_only'))
             if v.get('parent_only') and files:assert (p['table'],p['value']) in excluded
-            if v['children']:assert not too_much_missing(combined_other(v),p['krw'])
+            if v['children']:assert not too_much_missing(combined_other(v),denominator(v))
             hit=[]
             for i in v['children']:
                 assert cell(i['table'],i['value'])==i['krw']

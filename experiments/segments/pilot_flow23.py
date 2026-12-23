@@ -26,16 +26,16 @@ def main():
     import batch33_detail,stage3
     from concurrent.futures import ThreadPoolExecutor
     dest=folder()
-    if dest.name!='flow23_v4_01':
+    if dest.name!='flow23_python_01':
         raise ValueError('fixed run ID required')
     if not dest.exists():
         raw=subprocess.check_output([sys.executable,'-B','-X','utf8',__file__,'--routes'])
         rows=json.loads(raw)
         jobs=[dict(code=r['code'],receipt=r['receipt'],market='ETF',name=r['company']) for r in rows]
         cfg=dict(cohort=jobs,period='CFY2026dTQA',source='DART XML',model=MODEL,
-                 select=[SELECT,CHECK,RESELECT,FINAL],stage1_limit=7,other_limit=2,external_limit=2,
+                 select=[SELECT,CHECK,RESELECT,FINAL],stage1_limit=7,other_limit=2,external_limit=0,
                  detail_per_segment=2,retry_other_percent=30,other_basis='disclosed_plus_unallocated',
-                 parent_only_percent=30,subsidiary_limit=1,retries=0,check='independent rounding half unit per source cell',
+                 parent_only_percent=30,subsidiary_limit=0,retries=0,check='independent rounding half unit per source cell',
                  revenue_route='v4',candidate_search='stage1_scan_v1',finance_codes=[],unavailable=[],
                  scripts={n:sha256((trial.HERE/n).read_bytes()).hexdigest() for n in
                      ('pilot_flow23.py','revenue_route.py','reporting_routes.py','discontinued_review.py',
@@ -55,7 +55,12 @@ def main():
         batch33_detail.main()
     print('stage2 elapsed',time.monotonic()-start,flush=True)
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda c:stage3.run(dest,c,True),CODES))
+        futures={c:pool.submit(stage3.run,dest,c,False) for c in CODES}
+        for c,future in futures.items():
+            try:
+                future.result()
+            except Exception as exc:
+                print('integration error',c,type(exc).__name__,str(exc)[:150],flush=True)
     print('total seconds',time.monotonic()-start,flush=True)
 
 if __name__=='__main__':

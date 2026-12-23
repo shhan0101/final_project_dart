@@ -2,6 +2,8 @@
 
 현재 추출 경로는 [루트 README](../../README.md)를 참고한다.
 
+이전 실험이 이동한 추출 모듈을 가져올 때는 이 폴더에서 `.\legacy.cmd 스크립트명.py`로 실행한다. 예를 들어 `.\legacy.cmd audit_discontinued22.py RUN_ID`를 사용한다. 기존 가상환경과 결과는 이 폴더에 유지한다.
+
 ## 에픽파이낸스 재무표 다운로드
 
 코스닥 전체는 tools/evaluation/ 폴더의 `epic_kosdaq.cmd`를 실행한다. KIND 코스닥 상장법인 목록은 `results/kosdaq_members.csv`, 엑셀은 `results/epic_excel_kosdaq`에 저장한다. 재실행하면 해당 폴더에 없는 기업만 받는다. `epic_kosdaq.cmd --plan`은 대상만 표시한다. 코스피와 코스닥 다운로드는 순서대로 실행한다.

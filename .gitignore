@@ -14,6 +14,9 @@ __pycache__/
 venv/
 dart_xml*/
 /data/
+/outputs/
+/theme_match_v2/01_data/
+/.codex/
 results/
 dist/
 node_modules/

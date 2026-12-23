@@ -4,21 +4,131 @@
 
 [문서 목차](docs/README.md) · [실행 흐름](docs/pipeline.md) · [검산 기준](docs/validation.md) · [한계와 개선사항](docs/limitations.md)
 
-## 시작하기
+## 처음 실행하기
 
-Windows에서 프로젝트 루트의 PowerShell을 사용한다. [run.cmd](run.cmd)가 작업 폴더를 바꾸고 [run_pipeline33.py](experiments/segments/run_pipeline33.py)를 실행한다. 파일명의 33은 초기 실험 규모다. ETF 경로는 별도 옵션으로 선택한다.
+Windows PowerShell에서 `run.cmd`가 있는 저장소 루트를 작업 폴더로 사용한다. 아래 예시는 Python 3.12와 [uv](https://docs.astral.sh/uv/getting-started/installation/) 기준이다. **웹 화면만 확인하려면 1~3단계만 진행한다.** 원본 공시와 DB 암호는 Git에 들어 있지 않다.
+
+| 작업 | 필요한 로컬 파일 | 필요한 설정 |
+|---|---|---|
+| ETF 웹 조회 | 웹 실행 환경 | 루트 `.env`의 `SUPABASE_DB_URL` |
+| ETF 추출 준비 | 본문 XML, 색인, 대상 목록, 고정 점검 CSV | 키 없이 가능 |
+| 매출 추출과 3차 통합 | 같은 입력 또는 33개사 고정 명단과 해당 XML | 루트 `.env`의 OpenAI 키 |
+| 별도 테마 매칭 V2 | 사업부 CSV, 공시 절 JSON | `theme_match_v2/.env` 사용 |
+
+### 1. 실행 환경 설치
+
+```powershell
+# 최초 1회만 생성한다. 기존 가상환경은 유지한다.
+if (-not (Test-Path .\experiments\segments\.venv\Scripts\python.exe)) {
+    uv venv --python 3.12 .\experiments\segments\.venv
+}
+$py = ".\experiments\segments\.venv\Scripts\python.exe"
+uv pip install --python $py -r .\web\backend\requirements.txt
+# 매출 추출도 실행할 때 추가 설치
+uv pip install --python $py -r .\revenue_extraction\requirements.txt
+```
+
+### 2. 환경 변수 입력
+
+```powershell
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+notepad .\.env
+```
+
+파일 이름은 `.env`로 저장한다. `.env.txt`가 되지 않도록 확인한다. 아래 값은 형식 예시다. 필요한 줄만 실제 값으로 채우고 사용하지 않는 키는 비워 둔다.
+
+```dotenv
+SUPABASE_DB_URL=postgresql://USER:PASSWORD@HOST:PORT/postgres
+OPENAI_API_KEY=
+OPENAI_API_KEY2=
+```
+
+- `SUPABASE_DB_URL`에는 Supabase 프로젝트의 **Connect**에서 복사한 [PostgreSQL 연결 문자열](https://supabase.com/docs/guides/database/connecting-to-postgres)을 넣는다. 사용자명, 호스트와 포트는 복사한 값을 유지하고 암호 자리만 DB 비밀번호로 교체한다. 암호에 `@`나 `#` 같은 예약 문자가 있으면 암호 부분만 URL 인코딩한다. 프로젝트 HTTPS 주소나 anon 키는 사용할 수 없다.
+- `OPENAI_API_KEY`에는 [OpenAI API 키](https://platform.openai.com/api-keys)를 넣는다. `--live` 실행에 필요하다. `--key2`를 쓸 때는 `OPENAI_API_KEY2`를 채운다. 유료 실행 전 설정된 모델 접근 권한을 확인한다.
+- 실제 키는 로컬 `.env`에만 넣는다. `.env.example`, 프론트엔드 코드, 커밋이나 공유 로그에 비밀번호와 키를 넣지 않는다.
+
+### 3. 웹사이트 실행
+
+```powershell
+.\run_web.cmd
+```
+
+[ETF 탐색기 열기](http://127.0.0.1:8787/) · 종료는 `Ctrl+C`. 시작 시 Supabase의 데이터를 읽으므로 DB 갱신 후에는 서버를 재시작한다. 웹 계정은 `public.theme_etf`, `public.etf_holding`, `public.etf_classification`, `public.etf_selection_basis`, `financial.revenue_weights`를 조회할 수 있어야 한다. 빈 DB에 실행하면 데이터가 자동으로 생성되지 않는다.
+
+ETF 태그는 DB 원본을 사용한다. 화면의 순도는 공시 매출 항목명과 사업부명으로 계산한 추정치다. 사업부 매칭기의 서브테마는 표시하거나 합산하지 않는다.
+
+### 4. 공시 XML과 점검 파일 배치
+
+팀에서 받은 원본 묶음을 **각 개발자 PC의 저장소 루트 아래**에 풀어 둔다. GitHub나 Supabase에 XML을 업로드할 필요가 없다. 압축을 푼 뒤 `dart_xml_20261212` 폴더가 두 번 중첩되지 않도록 한다.
+
+```text
+저장소 루트/
+├── run.cmd
+├── .env
+├── data/
+│   └── dart_xml_20261212/
+│       ├── main/
+│       │   └── <종목코드 6자리>/
+│       │       └── <접수번호 14자리>.xml
+│       ├── xml_index.csv
+│       └── ETF_202609.csv
+└── experiments/segments/results/
+    └── etf765_tags_202609/all_market_audit_202609/
+        └── all_2662.csv
+```
+
+- 본문 예시 경로는 `data/dart_xml_20261212/main/000080/20261113000784.xml`이다. 종목코드의 앞자리 0과 알파벳을 유지한다. 첨부 문서는 `main/`에 섞지 않는다.
+- `xml_index.csv`와 `ETF_202609.csv` 안의 본문 경로는 `main/<종목코드>/<접수번호>.xml` 형식이다. 2026년 9월 기준 대상은 765개사다. XML이나 CSV를 편집기로 다시 저장하면 해시가 바뀔 수 있다.
+- `all_2662.csv`는 팀에서 고정한 DART 전사매출 점검 파일이다. [검증 코드](revenue_extraction/positive_krw_batch.py)의 `BASE_HASH`와 일치해야 한다. 누락되면 같은 실행본을 받아야 한다. 새로 만든 빈 CSV로 대체할 수 없다.
+- `--fresh33`은 [실행 코드](revenue_extraction/batch33_start.py)에 지정된 `experiments/segments/results/all_table_candidates/pipeline33/cj_flow_v1/cohort-*.json` 고정 명단과 대상 XML이 필요하다.
+
+```powershell
+$dart = ".\data\dart_xml_20261212"
+Test-Path "$dart\main"
+Test-Path "$dart\xml_index.csv"
+Test-Path "$dart\ETF_202609.csv"
+Get-FileHash .\experiments\segments\results\etf765_tags_202609\all_market_audit_202609\all_2662.csv -Algorithm SHA256
+```
+
+### 5. 추출 실행
 
 ```powershell
 .\run.cmd --help
+# 오프라인 준비만 실행
 .\run.cmd etf_queue_01 --etf
+# 아래 명령은 유료 모델을 호출하므로 필요할 때만 주석을 해제한다.
+# .\run.cmd etf_live_01 --etf --live --stage3
 ```
 
-두 번째 명령은 새 실행 ID에 **ETF 입력과 분기 목록만 준비**한다. 유료 호출은 없으며 로컬 결과 파일이 생성된다. 이미 사용한 ID와 설정이 다르면 새 ID를 쓴다. Python 가상환경과 공시 원본, 고정된 전사매출 점검 파일이 필요하다. [입력과 실행 모드](docs/pipeline.md)를 먼저 확인한다.
+새 실행마다 다른 ID를 사용한다. [실행 모드와 결과 경로](docs/pipeline.md)를 참고한다. 로컬 XML을 사용하는 이 경로에는 DART API 키가 필요 없다.
+
+### 6. 테마 매칭 V2를 별도로 실행할 때
+
+루트와 별개로 `theme_match_v2/.env`를 읽는다. OpenAI 패키지 버전이 달라 전용 환경을 사용한다.
+
+```powershell
+Set-Location .\theme_match_v2
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+if (-not (Test-Path .\.venv\Scripts\python.exe)) { uv venv --python 3.12 .\.venv }
+uv pip install --python .\.venv\Scripts\python.exe -r .\requirements.txt
+notepad .\.env
+Set-Location ..
+```
+
+- `TEAM_DB_ADMIN_URL`에는 DART 출처 사업부를 조회할 PostgreSQL 연결 문자열을 넣는다. 같은 DB의 조회 권한이 있다면 `SUPABASE_DB_URL`에 쓴 값을 사용한다. `--dry-run`에서도 연결한다.
+- `OPENAI_API_KEY`는 모델 호출용이다. `DART_API_KEY`는 별도 다운로드 스크립트 `fetch_reports.py`를 사용할 때만 [OpenDART](https://opendart.fss.or.kr/)에서 발급받아 입력한다.
+- [V2 실행 안내](theme_match_v2/README.md)의 CSV와 `01_data/processed/theme_eval/report_parts/` 입력은 별도로 준비한다. 기본 추출 결과와 V2는 아직 자동 연결되지 않는다.
+
+## 저장소 구성
 
 | 찾는 항목 | 위치 |
 |---|---|
-| 본 코드와 테스트 | [experiments/segments/](experiments/segments/) |
-| 공통 경로 | [pipeline_paths.py](experiments/segments/pipeline_paths.py) |
+| 매출 추출기와 테스트 | [revenue_extraction/](revenue_extraction/) |
+| 과거 실험과 로컬 실행 환경 | [experiments/segments/](experiments/segments/) |
+| 테마 매칭 | [theme_match_v2/](theme_match_v2/) |
+| 모듈 연결 설계 | [integration/](integration/) |
+| 웹 화면과 API | [프론트엔드](web/frontend/) · [백엔드](web/backend/) |
+| 공통 경로 | [pipeline_paths.py](revenue_extraction/pipeline_paths.py) |
 | 실행별 산출물 | `experiments/segments/results/all_table_candidates/pipeline33/<RUN_ID>/` |
 | 33개사 고정본 CSV 내보내기 | [export_detail33.py](experiments/segments/export_detail33.py) |
 | 평가 전용 비교 | [review_pipeline33.py](experiments/segments/review_pipeline33.py) |

@@ -64,6 +64,7 @@ class SegmentPipeline(unittest.TestCase):
         # Read the statement in won, then locate matching segment cells in millions.
         st = statement('demo', 'demo')
         self.assertEqual(st, {'scope': '연결', 'TQA': 10_000_000_000})
+        self.assertEqual(statement('demo','demo',include_precision=True)['precision'],1)
         record = dict(company='demo', receipt='demo', code='demo', sha=sha(path), statement=st)
         filing = Filing('demo', 'demo', extra_revenue=True)
         best = choose(filing, st, recover(record)['options'])

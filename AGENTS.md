@@ -50,8 +50,14 @@ data/                              로컬 원본 데이터, Git 제외
 │  └─ ETF_202609.csv                ETF 대상 목록
 ├─ legacy_input/<접수번호>/<접수번호>.xml  과거 실험용 공시 본문
 └─ xbrl/notes.zip                   과거 실험용 XBRL 주석
-experiments/segments/              추출·검산 코드와 테스트
+revenue_extraction/                기본 추출·검산 코드와 테스트
 ├─ pipeline_paths.py               공통 입력·결과 경로
+└─ run_pipeline33.py               run.cmd 실행 진입점
+theme_match_v2/                    테마 매칭
+integration/                       모듈 간 연결
+web/frontend/                      웹 화면
+web/backend/                       웹 API
+experiments/segments/              과거 실험과 기존 가상환경
 └─ results/                        실행 결과와 분리된 평가 산출물
 docs/                              최신 안내 6개와 참고 자료
 ├─ README.md                       문서 목차

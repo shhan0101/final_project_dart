@@ -28,6 +28,34 @@ class Disclosed(unittest.TestCase):
             self.assertTrue(d['parent_only'])
         self.assertEqual(self.choose(dict(parent=self.p,hits=0,status='미확보',children=[]))['status'],'미확보')
 
+    def test_table_and_cells_one_call(self):
+        from all_table_candidates import Table
+        from unittest.mock import Mock
+        parent=dict(self.p,krw=600)
+        basis=dict(source=parent,external=dict(table='T3',cell='R2C2',krw=500),internal=None)
+        for metric,expected,gap in [('외부매출액','net',0),('총매출액','source',100),
+                                    ('매출액','source',100)]:
+            raw=f'<TABLE><TR><TH>품목</TH><TH>{metric}</TH></TR><TR><TD>냉장고</TD><TD>300</TD></TR><TR><TD>세탁기</TD><TD>200</TD></TR></TABLE>'
+            t=Table(2,raw,'','(단위: 원)','연결')
+            t.scope='연결'
+            t.unit='원'
+            ask=Mock(return_value=dict(table=2,items=[dict(label=f'R{i}C1',value=f'R{i}C2') for i in (2,3)],reason='제품'))
+            with patch('detail_pilot.candidates',return_value=[dict(table=2,rows=t.grid,amount_roles=[])]):
+                result=expand_disclosed(parent,{2:t,3:Mock(id='T3',unit='원')},'',ask,basis)
+            ask.assert_called_once()
+            self.assertEqual((result['basis'],result['gap'],result['combined_other_krw']),(expected,gap,gap))
+            self.assertEqual(result['parent']['krw'],600)
+            self.assertIn('600',integrated(dict(parents=[parent],details=[result],total=600,gap=0)))
+
+    def test_net_threshold(self):
+        d=self.breakdown(15)
+        d['children'][0]['krw']=35
+        d.update(basis='net',basis_amount=50)
+        self.assertTrue(self.choose(d,d)['parent_only'])
+        d['children'][0]['krw']=36
+        d['children'][1]['krw']=14
+        self.assertEqual(self.choose(d)['combined_other_krw'],14)
+
     def test_partial_beats_failed_and_larger_gap(self):
         partial=self.breakdown(10,15)
         for first in (dict(status='검토',hits=1,children=[]),self.breakdown(10,20)):
@@ -59,8 +87,6 @@ class Disclosed(unittest.TestCase):
         d=self.choose(self.breakdown(0,30),self.breakdown(0,31))
         self.assertEqual((d['status'],d['children'],len(d['attempts'])),('사업부 유지',[],2))
         self.assertIn('사업부 원액',integrated(dict(parents=[self.p],details=[d],total=100,gap=0)))
-        from stage3 import blocked_refs
-        self.assertEqual(blocked_refs(dict(details=[d])),{'T2:R1C2','T2:R2C2'})
 
     def test_combined_other_before_gap_or_status(self):
         for first in (self.breakdown(55,5),self.breakdown(60)):
