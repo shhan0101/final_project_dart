@@ -36,7 +36,7 @@ class MatchRun(TestCase):
     def test_direct_handoff(self):
         theme = next(n for n in flow.matcher.THEMES if n != "기타")
         response = dict(status="completed", usage=dict(input_tokens=5, output_tokens=3),
-            output=json.dumps(dict(segments=[dict(segment_id=self.code + "-0", theme=theme,
+            output=json.dumps(dict(segments=[dict(segment_id=self.code + "-0", theme=theme, step=1,
                                                    evidence=1, reason="공시", sub_themes=[]),
                 dict(segment_id=self.code+"-1", theme="기타", evidence=0, reason="기타", sub_themes=[])])))
         with (patch("dart_section_mcp.DART_XML", self.dest),
@@ -89,7 +89,7 @@ class MatchRun(TestCase):
         prompts = []
         def ask(prompt):
             prompts.append(prompt)
-            first = dict(segment_id="a", theme="은행", reason="예금", evidence=1)
+            first = dict(segment_id="a", theme="은행", step=1, reason="예금", evidence=1)
             if len(prompts) == 1:
                 return dict(segments=[first])
             return dict(segments=[dict(first,theme="증권"),dict(first,segment_id="b",theme="보험")])
