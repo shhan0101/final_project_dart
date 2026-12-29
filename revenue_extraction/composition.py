@@ -1,10 +1,15 @@
 """ETF analysis only. Company weights do not alter the accounting reconciliation."""
+from report_period import ACTIVE as PERIOD_SPEC
 from collections import defaultdict
 from fractions import Fraction
 from html import escape
 from hashlib import sha256
 import csv
 from detail_limits import rounding_limit,too_much_missing
+
+
+class InvalidWeightBasis(ValueError):
+    """Accounting can reconcile while a nonnegative theme mix is impossible."""
 
 
 def theme_rows(result,parts):
@@ -21,7 +26,7 @@ def weights(r,decisions):
     net=all(g['bridge'] for g in groups)
     base=sum(g['final'] for g in groups)
     if base<=0 or any(g['final']<0 for g in groups):
-        raise ValueError('nonpositive weight basis')
+        raise InvalidWeightBasis('nonpositive weight basis')
     if len(kinds)!=len(r['rows']) or len(kinds)!=len(decisions):
         raise ValueError('duplicate or missing references')
     for v in r['rows']:
@@ -92,6 +97,8 @@ def weights(r,decisions):
             share=Fraction(remaining,denom) if denom else Fraction(1)
             parts.append(dict(ref='',label='미분류 잔여' if chosen else '사업부 유지',owner='',
                               amount=None,kind='unallocated',within=float(share),weight=float(parent*share)))
+            if chosen:
+                parts[-1]['computed_amount']=remaining
         if abs(sum(p['within'] for p in parts)-1)>1e-10:raise ValueError('segment weight mismatch')
         summary.append(dict(segment=sid,name=g['name'],parent=g['final'],weight=float(parent),
                             basis=basis,denominator=denom,status=status,parts=parts))
@@ -112,21 +119,24 @@ def report(frozen,result):
     labels=dict(other='공시 기타',broad='포괄 항목',specific='세부 항목',unallocated='미분류')
     names={g['segment']:g['name'] for g in mix['groups']}
     names['unknown']='미확인'
-    rows=[['사업부','사업부 기준액(원)','전사 내 사업부 비중','구성비 분모(원)','법인','항목','공시금액(원)',
+    rows=[['사업부','사업부 기준액(원)','전사 내 사업부 비중','구성비 분모(원)','법인','항목','금액(원)',
            '사업부 내 비중','전사 내 비중','분류','선택 기준','셀']]
     rows[0]=[v.replace('(원)',f'({unit})') for v in rows[0]]
     summary=[['사업부',f'기준액 ({display})','전사 비중','세부 항목','포괄 항목','공시 기타','미분류','구성 기준']]
     blocks=[]
     totals=defaultdict(float)
     for g in mix['groups']:
-        parts=[['법인','제품·서비스',f'공시액 ({display})','부문 내','전사 내','구분','공시 셀']]
+        parts=[['법인','제품·서비스',f'금액 ({display})','부문 내','전사 내','구분','공시 셀']]
         by_kind=defaultdict(float)
         for p in g['parts']:
             label=labels[p['kind']]
+            value=p.get('computed_amount',p['amount'])
+            if 'computed_amount' in p:
+                label='미분류 잔여 (계산값)'
             totals[p['kind']]+=p['weight']
             by_kind[p['kind']]+=p['weight']
-            parts.append([p['owner'] or '—',p['label'],amount(p['amount']),pct(p['within']),pct(p['weight']),label,p['ref']])
-            rows.append([g['name'],g['parent'],g['weight'],g['denominator'],p['owner'],p['label'],p['amount'],
+            parts.append([p['owner'] or '—',p['label'],amount(value),pct(p['within']),pct(p['weight']),label,p['ref']])
+            rows.append([g['name'],g['parent'],g['weight'],g['denominator'],p['owner'],p['label'],value,
                          p['within'],p['weight'],label,g['status'],p['ref']])
         summary.append([g['name'],amount(g['parent']),pct(g['weight']),*[pct(by_kind[k]) for k in
                         ('specific','broad','other','unallocated')],g['status']])
@@ -150,7 +160,7 @@ def report(frozen,result):
     td,th{border-bottom:1px solid #dde7ed;text-align:right;padding:9px}td:first-child,td:nth-child(2){text-align:left}
     td:nth-child(n+3){white-space:nowrap}details td:last-child{white-space:normal;min-width:220px}tr:nth-child(even){background:#f0f6f8}
     summary{cursor:pointer;font-weight:bold}details{margin-top:32px}small{overflow-wrap:anywhere}</style><body>'''
-    html+=f"<header>2026년 1~9월 · ETF 테마 분석용<h1>{escape(result['company'])} 매출 구성</h1>{mix['method']} · 전사 공시액 {amount(result['company_total'])} {display} · 3차 비용 추정 USD {result['estimate_usd']:.7f}</header>"
+    html+=f"<header>{PERIOD_SPEC.label} · ETF 테마 분석용<h1>{escape(result['company'])} 매출 구성</h1>{mix['method']} · 전사 공시액 {amount(result['company_total'])} {display} · 3차 비용 추정 USD {result['estimate_usd']:.7f}</header>"
     html+='<p>'+text+'</p><p>아래 요약 비율은 모두 전사 기준입니다. 공시 기타와 설명되지 않은 잔여 비중은 분리했습니다. 미분류에 새 매출액을 부여하지 않았습니다.</p>'
     html+=table(summary)+''.join(blocks)+'<details><summary>선정·보류 근거 전체 보기</summary>'+table(audit)+'</details>'
     html+=f"<small>DART {result['receipt']} · {frozen.name}</small></body></html>"

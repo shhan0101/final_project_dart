@@ -1,14 +1,25 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PurityNova · ETF 탐색기</title>
-<link rel="stylesheet" href="/a.css"><link rel="stylesheet" href="/site.css">
-<script defer src="/app.js"></script></head>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="lens.svg">
+<title>ETF 테마 순도 탐색기</title>
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="site.css">
+<script type="module" src="app.js"></script>
+</head>
 <body data-skin="A">
 <header class="top"><nav><div class="nav">
-<a class="logo" href="#/">Purity<b>Nova</b></a>
-<a class="lk" href="#/">ETF 탐색기</a><a class="lk" href="#/method">방법론</a>
-<div class="search"><input id="query" type="search" placeholder="종목코드 또는 ETF 이름" aria-label="ETF 검색" autocomplete="off"></div>
-</div></nav><div class="band"><div id="stamp">Supabase 조회 중</div></div></header>
-<main id="app" aria-live="polite">ETF 목록을 불러오고 있습니다.</main>
+  <a class="logo" href="#/"></a>
+  <a class="lk" href="#/">ETF 탐색기</a>
+  <a class="lk" href="#/my">내 ETF 점검</a>
+  <a class="lk" href="#/basket">테마 바구니</a>
+  <a class="lk" href="#/method">방법론</a>
+  <div class="search"><input id="q" placeholder="종목코드 또는 ETF 이름" autocomplete="off" aria-label="ETF 검색"><div class="sugg" id="sugg"></div></div>
+</div></nav>
+<div class="band"><div><span class="badge">순도 기준</span><span id="bandTxt"></span>
+<span class="basis" title="V3에는 부분 연관 분류가 없습니다">직접 연관 매출 기준</span></div></div></header>
+<main id="app" aria-live="polite">ETF 데이터를 불러오고 있습니다…</main>
+<div class="ov" id="ev" hidden role="dialog" aria-modal="true" aria-label="순도 근거"></div>
 </body></html>

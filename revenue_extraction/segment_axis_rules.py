@@ -1,4 +1,5 @@
 """Stage 1 only. Detect operating-member hierarchies on arbitrary filing dimensions."""
+from report_period import ACTIVE as PERIOD_SPEC
 import re
 from collections import defaultdict
 from stage1_axes import ADJ, CODES, CON, SEG, PROD, SC, parse
@@ -23,7 +24,7 @@ def fact_groups(grid,scope):
     invalid=set()
     for cell,a in t.meta.items():
         ctx=a.get('ACONTEXT','')
-        if not ctx.startswith('CFY2026dTQA_'):
+        if not ctx.startswith(PERIOD_SPEC.context+'_'):
             continue
         try:
             _,pairs=parse(ctx)

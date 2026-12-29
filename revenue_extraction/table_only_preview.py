@@ -1,4 +1,5 @@
 """Offline table-only selector preview for the frozen DART Q3 sample."""
+from report_period import ACTIVE as PERIOD_SPEC
 import json
 import re
 import sys
@@ -41,11 +42,11 @@ def prepare(packet):
 
 def prepare_bytes(packet, data):
     p = packet['payload']
-    if sha256(data).hexdigest() != packet['sha'] or p['period'] != 'CFY2026dTQA':
+    if sha256(data).hexdigest() != packet['sha'] or p['period'] != PERIOD_SPEC.context:
         raise ValueError('Unexpected filing or period')
     xml = data.decode('utf-8-sig')
     matches = {f'T{i}': m for i, m in enumerate(TABLES.finditer(xml), 1)}
-    public = {'기업 정보': [p['company'], p['code'], p['scope'], '2026년 9월 누적'],
+    public = {'기업 정보': [p['company'], p['code'], p['scope'], PERIOD_SPEC.title],
               '사업의 개요': mask(p['overview']), '표': []}
     private = {}
     groups = {}

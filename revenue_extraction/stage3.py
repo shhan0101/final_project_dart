@@ -1,4 +1,5 @@
 """Conditional integration of frozen stage-two evidence, one issuer at a time."""
+from report_period import ACTIVE as PERIOD_SPEC
 import sys
 import selection_trial50 as trial
 if __name__=='__main__':
@@ -116,7 +117,7 @@ def evidence(x,dest):
     held=[sid for sid,p in parents.items() if any(
         d.get('parent_only') and d['parent']==p for d in x['details'])]
     extra={k:x[k] for k in ('currency','operating_revenue') if x.get(k) and x[k]!='KRW'}
-    return dict(company=x['company'],code=x['code'],scope=x['scope'],period='2026-01/09',**extra,
+    return dict(company=x['company'],code=x['code'],scope=x['scope'],period=PERIOD_SPEC.end[:4]+'-01/'+PERIOD_SPEC.end[-2:],**extra,
                 total=x['total'],parents={k:dict(name=p['name'],source=p['krw']) for k,p in parents.items()},
                 bridge=bridge,tables=info,rows=refs,parent_only=held)
 
@@ -149,7 +150,7 @@ def run(dest,code,live=False):
     if not re.fullmatch('[0-9A-Z]{6}',code):raise ValueError('code')
     cfg,=dest.glob('config-*.json')
     settings=read(cfg)
-    if settings['cohort']['period']!='CFY2026dTQA':raise ValueError('period')
+    if settings['cohort']['period']!=PERIOD_SPEC.context:raise ValueError('period')
     src,=cfg.with_suffix('').glob(code+'-*.json')
     x=read(src)
     if x['code']!=code:raise ValueError('code mismatch')
@@ -166,9 +167,16 @@ def run(dest,code,live=False):
     path=dest/'composition'/code
     decisions=detail_decisions(data)
     from integration_check import integrate
-    from composition import weights,report
+    from composition import InvalidWeightBasis,weights,report
     result=integrate(x,data,decisions)
-    result['composition']=weights(result,decisions)
+    try:
+        result['composition']=weights(result,decisions)
+    except InvalidWeightBasis:
+        held = dict(code=code, source=src.name, receipt=x['receipt'], filing_sha=x['filing_sha'],
+                    status='REVIEW', reason='음수 사업부 또는 비중 분모 0 이하', groups=result['groups'])
+        frozen = save(dest/'weight_review'/code, 'held', held)
+        print(code, held['reason'], frozen)
+        return frozen
     result.update(source=src.name,decision=None,selection_mode='python_only',filing_sha=x['filing_sha'],receipt=x['receipt'],
                   basis_method=(data['bridge'].get('method','crosscheck') if data['bridge'] else 'source'),
                   model=None,usage=None,estimate_usd=0,detail_errors=x.get('errors',[]),
@@ -178,6 +186,24 @@ def run(dest,code,live=False):
     print(frozen)
     print(report(frozen,result))
     return frozen
+
+
+def run_checked(dest, code, live=False):
+    """Quarantine per-filing verification failures in large ETF runs."""
+    try:
+        return run(dest,code,live)
+    except ValueError as exc:
+        cfg,=dest.glob('config-*.json')
+        if not read(cfg)['cohort'].get('holdings'):
+            raise
+        src,=cfg.with_suffix('').glob(code+'-*.json')
+        x=read(src)
+        if x['code']!=code:
+            raise
+        held=dict(code=code,receipt=x['receipt'],filing_sha=x['filing_sha'],source=src.name,
+                  reason='3차 검산 실패 · '+str(exc)[:160],status='REVIEW')
+        print(code,held['reason'],flush=True)
+        return save(dest/'stage3_review'/code,'held',held)
 
 
 if __name__=='__main__':

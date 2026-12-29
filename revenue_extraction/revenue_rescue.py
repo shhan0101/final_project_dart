@@ -2,6 +2,8 @@
 from etf_universe import ROOT,s
 from table_search50 import Filing,SCALES,flat
 from verify_selected import Grid,won,pos
+from report_period import ACTIVE as PERIOD_SPEC
+from revenue_period import period_matches
 import re
 from collections import Counter
 DEST=ROOT/'recovery'
@@ -78,7 +80,7 @@ def candidates(t,key,target):
             k=g.at(y,j)
             if not k or getval(t,k) is None or not g.current(k):continue
             path=textkeys(g.at(i,j) for i in range(1,y))
-            if any(v(p)=='3개월' or v(p).startswith('전분기') for p in path):continue
+            if not period_matches(t,g,k,PERIOD_SPEC):continue
             if y>2 and TOTAL.search(row):
                 path=textkeys(g.at(i,j) for i in range(1,min(4,y)) if len(set(g.at(i,k2) for k2 in g.cols))>1 and not any(getval(t,g.at(i,k2)) is not None for k2 in range(2,x+1)))
             label=selectlabel(reversed(path))

@@ -33,6 +33,18 @@ class TableSelection(unittest.TestCase):
         self.assertEqual((g['basis'],g['denominator']),('net',80))
         self.assertEqual(g['parts'][0]['within'],50/80)
 
+    def test_residual_below_threshold(self):
+        self.add('T1','detail',amounts=(51,20),owner='')
+        parts=self.compose(detail_decisions(self.data))['parts']
+        self.assertEqual(parts[-1]['computed_amount'],29)
+        self.assertIsNone(parts[-1]['amount'])
+
+    def test_residual_at_threshold(self):
+        self.add('T1','detail',amounts=(50,20),owner='')
+        parts=self.compose(detail_decisions(self.data))['parts']
+        self.assertEqual(parts[0]['label'],'사업부 유지')
+        self.assertNotIn('computed_amount',parts[0])
+
     def test_verified_rows_stay_together(self):
         self.add('T1','detail',owner='')
         self.add('T2','main')

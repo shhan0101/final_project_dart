@@ -1,4 +1,5 @@
 """One gate: reconcile disclosed revenue first. Only unresolved filings need stage one."""
+from report_period import ACTIVE as PERIOD_SPEC, scan_env, PERIODS, filings
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
@@ -83,6 +84,83 @@ def final_adjustment(parts, row, precision, *, blocked=False):
     return adjustment
 
 
+def finance_segments(filing, scope, statement=None):
+    """Use an explicit revenue total in the segment note, never net interest or profit."""
+    from etf_tag_tables import split, segment_names, adjname, SEG, SC, ok, PERIOD
+    from axis828_reconcile import OP, near
+    if not scope or not filing.get('sha'):
+        return None
+    facts=[f for f in filing['facts'] if not f['stmt'] and f['scope']==scope
+           and f['ctx'].startswith(PERIOD+'_') and f['code']=='ifrs-full_Revenue'
+           and set(f['dims']) <= {SEG,SC} and currency_of(f['unit'])=='KRW']
+    refs=[f for f in facts if not f['dims'] and ok(f) and f['won']>0]
+    if statement:
+        refs=[statement]
+    choices={}
+    for ref in refs:
+        for g in split(facts,ref,defer_discontinued=True):
+            if not g['passed'] or g['reason'] or g['alt'] or not g['parts']:
+                continue
+            # A separate total must belong to the verified reconciliation table.
+            if not statement and ref['table']!=g['table'] and not any(
+                    f['table']==ref['table'] for f in g['anchors']):
+                continue
+            if not statement and any(f['table'] not in (ref['table'],g['table']) for f in g['adjustments']):
+                continue
+            if any(f['dims'].get(SC,OP)!=OP for f in g['parts']):
+                continue
+            subtotals=[f for f in facts if f['table']==g['table'] and f['dims']=={SC:OP}]
+            if subtotals and (len(subtotals)!=1 or not ok(subtotals[0])
+                              or not near(g['parts'],subtotals[0])):
+                continue
+            labels=segment_names(g['parts'])
+            parts=[part(labels[f['dims'][SEG]],[source(f)]) for f in g['parts']]
+            if len({p['name'] for p in parts})!=len(parts):
+                continue
+            parts.extend(part(adjname(f),[source(f)],True) for f in g['adjustments'])
+            try:
+                gap=verify(parts,ref['won'],ref['scale'])
+            except ValueError:
+                continue
+            # Duplicate note tables with the same breakdown count only once.
+            key=(ref['won'],tuple(sorted((f['dims'][SEG],f['won']) for f in g['parts'])))
+            choices.setdefault(key,dict(code=filing['stock'],company=filing['name'],
+                receipt=filing['receipt'],filing_sha=filing['sha'],scope=scope,
+                finance_basis='segments',currency='KRW',route='finance',table=g['table'],
+                total=ref['won'],precision=ref['scale'],gap=gap,parents=parts,
+                total_source=dict(source(ref),code=ref['code'],basis='statement' if statement else 'segment_note'),
+                discontinued=dict(filing_sha=filing['sha'],selected=g['table'],gap=gap,
+                                  applied=[],action='검산 완료, 추가 차감 금지'),
+                notes=g['notes']+['금융 부문 주석 수익 합계 검산']))
+    return next(iter(choices.values())) if len(choices)==1 else None
+
+
+def finance_route(filing, scope, anchor):
+    """One ETF finance branch. Never infer turnover from interest or insurance profit."""
+    from etf_tag_tables import company, ok, title
+    statement_scope,statement,_=company(filing)
+    if statement_scope!=scope or not scope or not filing.get('sha'):
+        raise ValueError('financial statement scope mismatch')
+    if statement and (statement['won']<=0 or currency_of(statement['unit'])!='KRW'):
+        statement=None
+    result=finance_segments(filing,scope,statement)
+    if not result:
+        totals=[f for f in filing['facts'] if not f['stmt'] and f['scope']==scope
+                and f['ctx'].startswith(PERIOD_SPEC.context+'_') and not f['dims']
+                and f['code']=='ifrs-full_Revenue' and ok(f) and f['won']>0
+                and currency_of(f['unit'])=='KRW' and title(f) in ('수익','영업수익','영업수익합계','매출액')
+                and any('합계' in text for _,text in f['paths'][1])]
+        ref=statement or (totals[0] if len({f['won'] for f in totals})==1 else None)
+        result=dict(code=filing['stock'],company=filing['name'],receipt=filing['receipt'],
+                    filing_sha=filing['sha'],scope=scope,currency='KRW',route='finance',
+                    finance_basis='single',parents=[],table=(ref or anchor)['table'],
+                    total=ref and ref['won'],total_source=ref and dict(source(ref),
+                    code=ref['code'],basis='statement' if statement else 'note_total'))
+    result.update(period=PERIOD_SPEC.context,source_cell=anchor['table']+':'+anchor['cell'],
+                  statement_code=anchor['code'])
+    return result
+
+
 def plan(filing):
     # Imports stay in the offline worker. The scanner forbids network access.
     from discontinued_scan import collect,stop,DIRECT
@@ -148,13 +226,13 @@ def plan(filing):
 def packet_job(packet):
     p=packet['payload']
     return dict(stock=p['code'],name=p['company'],receipt=p['receipt'],index_sha=packet['sha'],
-                facts=[],errors=[],kind='분기')
+                facts=[],errors=[],kind=PERIOD_SPEC.kind)
 
 
 def attach_routes(packets):
     jobs=[packet_job(p) for p in packets]
     proc=subprocess.run([sys.executable,'-X','utf8',str(Path(__file__).resolve())],
-        input=json.dumps(jobs).encode(),cwd=HERE,stdout=subprocess.PIPE,check=True)
+        input=json.dumps(jobs).encode(),cwd=HERE,env=scan_env(),stdout=subprocess.PIPE,check=True)
     for packet,r in zip(packets,json.loads(proc.stdout),strict=True):
         p=packet['payload']
         if (r['code'],r['receipt'],r['filing_sha'])!=(p['code'],p['receipt'],packet['sha']):
@@ -253,12 +331,22 @@ def worker(job):
     if not (re.fullmatch('[0-9A-Za-z]{6}',job['stock']) and
             (not job['receipt'] or re.fullmatch('[0-9]{14}',job['receipt']))):
         raise ValueError('invalid DART path')
-    return plan(scan(job))
+    filing=scan(job)
+    if job.get('finance') and filing.get('sha'):
+        from etf_tag_tables import company
+        scope=company(filing)[0]
+        anchor=next((f for f in filing['facts'] if f['stmt'] and f['scope']==scope),None)
+        if anchor and scope:
+            return finance_route(filing,scope,anchor)
+        return dict(code=job['stock'],route='unavailable',reason='금융 손익계산서 근거 미확인')
+    return plan(filing)
 
 
-def etf_routes():
-    proc=subprocess.run([sys.executable,'-X','utf8',str(Path(__file__).resolve()),'--queue'],
-                        cwd=HERE,stdout=subprocess.PIPE,check=True)
+def etf_routes(holdings=None):
+    mode='--snapshot' if holdings is not None else '--queue'
+    proc=subprocess.run([sys.executable,'-X','utf8',str(Path(__file__).resolve()),mode],
+                        input=json.dumps(holdings).encode() if holdings is not None else None,
+                        cwd=HERE,env=scan_env(),stdout=subprocess.PIPE,check=True)
     return json.loads(proc.stdout)
 
 
@@ -285,7 +373,7 @@ def etf_packet(r):
     if r['route']=='stage1':
         r=dict(r,candidate_tables=[])
     payload=dict(code=r['code'],company=r['company'],receipt=r['receipt'],scope=r['scope'],
-                 period='CFY2026dTQA',total_won=r['total'],overview=overview,
+                 period=PERIOD_SPEC.context,total_won=r['total'],overview=overview,
                  options=[],amount_options=[],tables={})
     return dict(market='ETF',sha=r['filing_sha'],payload=payload,revenue=r,tags=dict(detail_checks=[]))
 
@@ -293,7 +381,58 @@ def etf_packet(r):
 if __name__=='__main__':
     from etf_tag_scan import jobs,OUT,PERIOD,ProcessPoolExecutor
     from discontinued_scan import encode,write_once
-    if sys.argv[1:] in (['--etf'],['--queue']):
+    if sys.argv[1:]==['--snapshot']:
+        from reporting_routes import population,route,group
+        roster=json.load(sys.stdin)
+        codes={code for code,_ in roster}
+        if not codes or len(codes)!=len(roster) or not all(re.fullmatch('[0-9A-Z]{6}',c) for c in codes):
+            raise ValueError('Invalid ETF snapshot')
+        selected=filings(PERIOD_SPEC,codes)
+        by_code={a['종목코드']:a for a in population() if a['종목코드'] in codes}
+        pinned=[]
+        other=[]
+        rows=[]
+        for code,name in roster:
+            a=by_code.get(code)
+            if code not in selected:
+                rows.append(dict(code=code,route='unavailable',reason='대상 기간 공시 없음'))
+            elif (PERIOD_SPEC==PERIODS['q3'] and a and a['접수번호']==selected[code]['receipt']
+                  and group(a) in ('finance','operating','fx')):
+                pinned.append(a)
+            else:
+                other.append(dict(stock=code,name=name,kind=PERIOD_SPEC.kind,**selected[code],
+                                  facts=[],errors=[],finance=bool(a and group(a)=='finance')))
+        with ProcessPoolExecutor(8) as pool:
+            rows.extend(pool.map(route,pinned))
+            rows.extend(pool.map(worker,other))
+        for r in rows:
+            if r['route'] in ('stage1','stage2') and (r.get('total') or 0)<=0:
+                r.update(route='unavailable',reason='양수 전사 매출 미확보')
+        if {r['code'] for r in rows}!=codes or len(rows)!=len(codes):
+            raise ValueError('ETF coverage mismatch')
+        json.dump(sorted(rows,key=lambda r:r['code']),sys.stdout,ensure_ascii=False)
+    elif sys.argv[1:] in (['--etf'],['--queue']):
+        if '--queue' in sys.argv and PERIOD_SPEC != PERIODS['q3']:
+            from etf_tag_scan import ETF, read
+            roster=read(ETF)
+            from reporting_routes import population,group
+            financial_codes={a['종목코드'] for a in population() if group(a)=='finance'}
+            codes={r['종목코드'] for r in roster}
+            selected=filings(PERIOD_SPEC,codes)
+            if not selected or len(codes)!=len(roster):
+                raise ValueError('ETF 공시 없음 또는 종목 중복 '+PERIOD_SPEC.end)
+            jobs_for_period=[dict(stock=r['종목코드'],name=r['회사'],kind=PERIOD_SPEC.kind,
+                facts=[],errors=[],finance=r['종목코드'] in financial_codes,
+                **selected[r['종목코드']]) for r in roster if r['종목코드'] in selected]
+            with ProcessPoolExecutor(8) as pool:
+                rows=list(pool.map(worker,jobs_for_period))
+            for row in rows:
+                if row['route'] not in ('finance','unavailable') and (row.get('total') or 0)<=0:
+                    row.update(route='unavailable',reason='양수 전사 매출 미확보')
+            rows.extend(dict(code=c,route='unavailable',reason='대상 기간 공시 없음')
+                        for c in sorted(codes-selected.keys()))
+            json.dump(rows,sys.stdout,ensure_ascii=False)
+            sys.exit()
         from reporting_routes import population,route
         by_code={a['종목코드']:a for a in population() if a['ETF']=='Y'}
         roster=jobs()

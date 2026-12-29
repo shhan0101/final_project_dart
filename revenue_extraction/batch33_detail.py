@@ -1,12 +1,13 @@
-"""Default CJ flow for the fixed 33. Stage 1 is produced by batch33_start."""
+"""Stage two. One independent graph invocation per company."""
+from report_period import ACTIVE as PERIOD_SPEC
 import sys
 import selection_trial50 as trial
 if __name__=='__main__':
     trial.LIVE='--live' in sys.argv
     sys.addaudithook(trial.guard)
-from batch33_start import folder,one,read
+from batch33_start import folder,one
 from detail_pilot import (MODEL,prepare,save,original_bytes,clean,mask,PROMPT,ROUTE,PICK,PARENT,DETAIL,
-                          enum,obj,reselect,filing,parent_rows,expand,reconcile,SCALES)
+                          enum,obj,reselect,filing,parent_rows,expand,reconcile)
 from segment_basis import basis_search
 from detail_limits import total_scale
 from tagged_segments import tagged_parents
@@ -17,9 +18,12 @@ from all_table_candidates import TABLES
 from choose_filing_table import sections
 from table_only_preview import render
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from typing import TypedDict, Callable
+from langgraph.graph import StateGraph, START, END
+from langsmith import tracing_context
+from stage2_calls import bind_calls, digest
 from hashlib import sha256
-import json,re
+import re
 from product_recovery import recover_product, PRODUCT_PICK, PRODUCT_CELLS
 import detail_mcp
 
@@ -28,13 +32,10 @@ FORCED = re.sub(r'   OTHER — .*\n', '', PROMPT).replace(
     '제품군별 매출이 없으면 아래 유형을 검토하십시오.') + """
 마지막 후보입니다. SEGMENT, PRODUCT, SEGMENT_PRODUCT 중 표의 구조에 가장 가까운 하나를 반드시 선택하십시오."""
 
-def digest(data):
-    return sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-
 def classify_verified(row,packet,xml,ask):
     """Classify the selected source before extracting any new segment cells."""
     p=packet['payload']
-    info={'기업 정보':[row['company'],row['code'],row['scope'],'2026년 9월 누적'],
+    info={'기업 정보':[row['company'],row['code'],row['scope'],PERIOD_SPEC.title],
           '사업의 개요':mask(p['overview'])}
     marks,_=sections(xml)
     def preview(start,raw):
@@ -62,6 +63,8 @@ def classify_verified(row,packet,xml,ask):
         offset,original=source.start(),source[0]
     if original!=row['raw']:
         raise ValueError('verified source table mismatch')
+    if row.get('route')=='stage2' and packet['revenue'].get('finance_basis')=='segment_note':
+        return dict(initial='SEGMENT',level='SEGMENT',trace=[],final_table=row['table'],final_raw=original)
     level=classify(offset,preview(offset,original))
     result=dict(initial=level,level=level,trace=[],final_table=row['table'],final_raw=original)
     if level!='OTHER':
@@ -108,13 +111,172 @@ def classify_verified(row,packet,xml,ask):
     return result
 
 
-def main():
+
+class State(TypedDict, total=False):
+    row: dict
+    packet: dict
+    result: dict
+    routed: bool
+    retry: bool
+    ask: Callable
+    review: Callable
+    xml: str
+    tables: dict
+
+
+def handoff(s: State):
+    row, packet, x = s['row'], s['packet'], s['result']
+    xml = original_bytes(row).decode('utf-8-sig')
+    if s['routed']:
+        reporting = packet['revenue']
+        x.update(precision=total_scale(reporting), discontinued=row['discontinued'],
+                 route=row['route'], currency=reporting['currency'])
+        row = dict(row, precision=x['precision'])
+        if reporting.get('total_source', {}).get('operating_check'):
+            x.update(operating_revenue=True, total_source=reporting['total_source'])
+        if row['next_step'] != 'detail':
+            x.update(initial='REVIEW', level='REVIEW', reason=row['reason'],
+                     unverified_parents=row.get('unverified_parents', []))
+            return {'result': x}
+        x['detail_checks'] = packet['tags']['detail_checks']
+        if row['route'] == 'stage2':
+            parts, gap = check_handoff(row, packet, xml)
+            x.update(parents=parts, gap=gap)
+        else:
+            check_identity(row, reporting)
+            x['checked'] = False
+    return dict(row=row, xml=xml, result=x)
+
+
+def classify(s: State):
+    row, p, x, xml, ask = s['row'], s['packet'], s['result'], s['xml'], s['ask']
+    if not s['routed']:
+        public, private = prepare(p)
+        tid, raw, items = private[row['number']]
+        if (tid, raw, p['payload']['code']) != (row['table'], row['raw'], row['code']):
+            raise ValueError('original table mismatch')
+        if row.get('tagged'):
+            if p['tags']['candidates'] != [row['tagged']] or tid != row['tagged']['table']:
+                raise ValueError('tagged packet mismatch')
+            x.update(tagged=row['tagged'], detail_checks=p['tags']['detail_checks'])
+    if s['routed'] or row.get('tagged'):
+        x.update(classify_verified(row, p, xml, ask))
+        if replaced(x):
+            if s['routed'] and row['route'] == 'stage2':
+                x.update(original_parents=x['parents'], original_gap=x['gap'], parents=[], gap=None)
+            x['checked'] = False
+            if x['level'] == 'OTHER':
+                x['reason'] = '대체 매출표 미확보'
+    else:
+        start=xml.index(raw)
+        context=xml[max(0,start-2500):start].rsplit('</TABLE>',1)[-1]
+        titles=[clean(t) for t in re.findall(r'<(?:P|TITLE)\b[^>]*>(.*?)</(?:P|TITLE)>',context,re.S)]
+        public['목차']=p['payload']['tables'].get(tid,items[0])['heading']
+        public['표 직전 문구']=mask(' '.join(t for t in titles if t)[-220:])
+        public['표']=public.pop('표')[row['number']-1]['행']
+        x['initial']=x['level']=ask(PROMPT,public,obj(level=enum(ROUTE)))['level']
+        if x['initial']=='OTHER':
+            q=reselect(row,p,ask)
+            x.update(trace=q['trace'],level=q['level'],final_table=q['final_table'],final_raw=q['raw'])
+    return dict(result=x)
+
+
+def replaced(x):
+    return x['initial'] == 'OTHER' and not x.get('retained_original')
+
+
+def branch(s: State):
+    level = s['result']['level']
+    if level == 'SEGMENT':
+        return 'segments'
+    if s['routed'] and level in ('PRODUCT', 'SEGMENT_PRODUCT'):
+        return 'products'
+    return END
+
+
+def record_error(x, role, exc):
+    message = str(exc)[:160] if isinstance(exc, (ValueError, KeyError)) else ''
+    x['errors'].append([role, type(exc).__name__, message])
+
+
+def products(s: State):
+    x = s['result']
+    x['product_checked'] = False
+    try:
+        recover_product(x, s['packet'], s['xml'], s['ask'])
+    except Exception as exc:
+        record_error(x, 'product', exc)
+        x.update(level='REVIEW', reason='제품 매출 검산 미완료')
+    return dict(result=x)
+
+
+def segments(s: State):
+    row, x = s['row'], s['result']
+    tables = filing(row)
+    table = tables.get(int(x['final_table'][1:]))
+    if table is None or table.id != x['final_table'] or table.raw != x['final_raw']:
+        raise ValueError('사업부표 원문 범위 확인 필요')
+    if s['routed'] and row['route'] == 'stage2' and not replaced(x):
+        parts, gap = x['parents'], x['gap']
+    elif not s['routed'] and row.get('tagged') and not replaced(x):
+        parts, gap = tagged_parents(table, row['tagged'], row['scope'], row['total'])
+    else:
+        parts, gap = parent_rows(dict(row, raw=table.raw), table, s['ask'])
+        if s['routed'] or row.get('tagged'):
+            x['checked'] = True
+    basis = basis_search(parts, tables, row['total'], total_scale(row))
+    x.update(parents=parts, gap=gap, basis=basis)
+    return dict(result=x, tables=tables)
+
+
+def details(s: State):
+    x = s['result']
+    overview = s['packet']['payload']['overview']
+    expand_fn = expand_disclosed if s['retry'] else expand
+
+    def verify(table, candidate, items, parent, target, audit):
+        return check_affiliation(table, candidate, items, parent, x['parents'],
+                                 overview, target, audit, s['review'])
+
+    for parent in x['parents']:
+        if parent['adjustment'] or parent['krw'] <= 0:
+            continue
+        try:
+            basis = x['basis']['segments'][parent['value']]
+            x['details'].append(expand_fn(parent, s['tables'], overview, s['ask'], basis, verify=verify))
+        except Exception as exc:
+            record_error(x, 'detail ' + parent['name'], exc)
+    return dict(result=x)
+
+
+def reconcile_details(s: State):
+    reconcile(s['result']['details'])
+    return dict(result=s['result'])
+
+
+def build_graph():
+    graph = StateGraph(State)
+    for node in (handoff, classify, products, segments, details, reconcile_details):
+        graph.add_node(node.__name__, node)
+    graph.add_edge(START, 'handoff')
+    graph.add_conditional_edges('handoff', lambda s: END if s['result']['level'] == 'REVIEW' else 'classify',
+                                [END, 'classify'])
+    graph.add_conditional_edges('classify', branch, ['segments', 'products', END])
+    graph.add_edge('products', END)
+    graph.add_edge('segments', 'details')
+    graph.add_edge('details', 'reconcile_details')
+    graph.add_edge('reconcile_details', END)
+    return graph.compile()
+
+
+def main(reuse=None):
     dest=folder()
     cohort=one(dest,'cohort')
     stage=one(dest,'reviewed')
     packets=one(dest,'packets')
-    assert [r['code'] for r in stage['results']]==[j['code'] for j in cohort['cohort']]
-    assert len(packets)==len(cohort['cohort'])
+    codes = [j['code'] for j in cohort['cohort']]
+    if [r['code'] for r in stage['results']] != codes or len(packets) != len(codes):
+        raise ValueError('stage two cohort mismatch')
     prompts={'classify':PROMPT,'repick':PICK,'parent':PARENT,'detail':DETAIL,
              'forced':FORCED,
              'product_pick':PRODUCT_PICK,'product_cells':PRODUCT_CELLS}
@@ -128,163 +290,39 @@ def main():
         extra['route_script']=sha256((trial.HERE/'revenue_route.py').read_bytes()).hexdigest()
     settings=save(dest,'config',dict(cohort=cohort,prompts=prompts,stage1=digest(stage),**extra,
          scripts={n:sha256((trial.HERE/(n+'.py')).read_bytes()).hexdigest() for n in
-                  ('pipeline_paths','batch33_start','batch33_detail','random30','segment_gate','detail_pilot',
+                  ('pipeline_paths','report_period','batch33_start','batch33_detail','stage2_calls','random30','extraction_llm','segment_gate','detail_pilot',
                    'segment_basis','classify33','tagged_segments','stage1',
                    'product_recovery','freeze_display33','detail_limits','detail_mcp','dart_section_mcp')}))
     out=settings.with_suffix('')
+    client=None
     if trial.LIVE:
-        from openai import OpenAI
-        client=OpenAI(api_key=trial.pipeline_api_key(),timeout=180,max_retries=0)
+        from extraction_llm import extraction_model
+        client=extraction_model(MODEL,trial.pipeline_api_key(),180)
+    graph=build_graph()
+
     def process(pair):
         row,p=pair
-        from revenue_route import reporting_prompt
-        reporting=p.get('revenue') or {}
-        code=row['code']
-        calls=[]
-        lookup=detail_mcp.DetailLookup(row,live=trial.LIVE,mode=mode)
-        def ask(prompt,payload,schema):
-            if row.get('currency','KRW')!='KRW':
-                payload=dict(payload,currency=row['currency'],
-                             금액기준='krw 이름의 필드도 공시 통화 기준 금액이다. 다른 통화의 금액은 제외한다.')
-            role=next(k for k,v in prompts.items() if v==prompt)
-            prompt=reporting_prompt(prompt,reporting)
-            if role=='detail':
-                payload=lookup.selection_input(payload)
-            return json.loads(request(role,prompt,payload,schema)['output'])
-
-        def request(role,prompt,payload,schema,tools=None):
-            inputs=[MODEL,prompt,payload,schema]
-            if role in ('detail_affiliation','detail_after_mcp'):
-                inputs.extend([row['filing_sha'],tools])
-            key=digest(inputs)
-            files=list((dest/'calls').glob(key+'-*.json'))
-            if files:
-                f,=files
-                rec=read(f)
-            elif trial.LIVE:
-                opts=dict(tools=tools,tool_choice='auto',parallel_tool_calls=False) if tools else {}
-                resp=client.responses.create(model=MODEL,store=False,instructions=prompt,**opts,
-                    input=json.dumps(payload,ensure_ascii=False),max_output_tokens=2600,
-                    text={'format':dict(type='json_schema',name='decision',strict=True,schema=schema)})
-                rec=dict(role=role,key=key,input=payload,output=resp.output_text,status=resp.status,
-                         usage=resp.usage.model_dump())
-                if tools:
-                    rec['tool_calls']=[dict(name=v.name,call_id=v.call_id,arguments=v.arguments)
-                                       for v in resp.output if v.type=='function_call']
-                f=save(dest/'calls',key,rec)
-            else:
-                raise RuntimeError('missing response '+role)
-            if rec['key']!=key:
-                raise ValueError('response mismatch')
-            call=dict(role=role,file=f.name,usage=rec['usage'])
-            if rec.get('tool_calls'):
-                call['mcp_tools']=[v['name'] for v in rec['tool_calls']]
-            if '추가공시' in payload:
-                call['evidence_chars']={str(v['section']):len(v['text']) for v in payload['추가공시']}
-            calls.append(call)
-            if rec['status']!='completed':
-                raise ValueError('incomplete '+role)
-            return rec
+        code, calls = row['code'], []
+        if reuse and code in reuse:
+            x = reuse[code]
+            if any(row[k]!=x[k] for k in ('code','receipt','filing_sha','scope','total')):
+                raise ValueError('recovery input mismatch')
+            save(out,code,x)
+            return x
+        ask, review = bind_calls(row, p, cohort, mode, prompts, dest, client, calls)
         x=dict(**{k:row[k] for k in ('code','company','scope','receipt','filing_sha','total','status','table','raw','checked')},
                first_calls=row['calls'],calls=calls,details=[],errors=[],trace=[],parents=[],basis={},affiliate={},
                initial='ERROR',level='ERROR',final_table=row['table'],final_raw=row['raw'])
-        def error(role,e):
-            x['errors'].append([role,type(e).__name__,str(e)[:160] if isinstance(e,(ValueError,KeyError)) else ''])
+        state = State(row=row, packet=p, result=x, ask=ask, review=review,
+                      routed=bool(cohort.get('revenue_route')), retry=cohort.get('retry_other_percent') == 30)
         try:
-            xml=original_bytes(row).decode('utf-8-sig')
-            routed=cohort.get('revenue_route')
-            direct=bool(routed and row['route']=='stage2')
-            if routed:
-                # Use the same frozen statement precision for both extraction paths.
-                x['precision']=total_scale(reporting)
-                row=dict(row,precision=x['precision'])
-                x.update(discontinued=row['discontinued'],route=row['route'],currency=p['revenue']['currency'])
-                if reporting.get('total_source',{}).get('operating_check'):
-                    x['operating_revenue']=True
-                    x['total_source']=reporting['total_source']
-                if row['next_step']!='detail':
-                    x.update(initial='REVIEW',level='REVIEW',reason=row['reason'])
-                    x['unverified_parents']=row.get('unverified_parents',[])
-                    save(out,code,x)
-                    return x
-                x.update(detail_checks=p['tags']['detail_checks'])
-                if direct:
-                    parts,gap=check_handoff(row,p,xml)
-                    x.update(parents=parts,gap=gap)
-                else:
-                    check_identity(row,p['revenue'])
-                    x['checked']=False
-            else:
-                public,private=prepare(p)
-                tid,raw,items=private[row['number']]
-                assert tid==row['table'] and raw==row['raw'] and code==p['payload']['code']
-            tagged=row.get('tagged')
-            if not routed and tagged:
-                if p['tags']['candidates'] != [tagged] or tid != tagged['table']:
-                    raise ValueError('tagged packet mismatch')
-                x['tagged']=tagged
-                x['detail_checks']=p['tags']['detail_checks']
-            verified=bool(routed or tagged)
-            if verified:
-                x.update(classify_verified(row,p,xml,ask))
-                if x['initial']=='OTHER' and not x.get('retained_original'):
-                    # Never attach the original segment amounts to a replacement table.
-                    if direct:
-                        x.update(original_parents=parts,original_gap=gap,parents=[],gap=None)
-                    x['checked']=False
-                    if x['level']=='OTHER':
-                        x['reason']='대체 매출표 미확보'
-            else:
-                start=xml.index(raw)
-                context=xml[max(0,start-2500):start].rsplit('</TABLE>',1)[-1]
-                titles=[clean(t) for t in re.findall(r'<(?:P|TITLE)\b[^>]*>(.*?)</(?:P|TITLE)>',context,re.S)]
-                public['목차']=p['payload']['tables'].get(tid,items[0])['heading']
-                public['표 직전 문구']=mask(' '.join(t for t in titles if t)[-220:])
-                public['표']=public.pop('표')[row['number']-1]['행']
-                x['initial']=x['level']=ask(PROMPT,public,obj(level=enum(ROUTE)))['level']
-                if x['initial']=='OTHER':
-                    q=reselect(row,p,ask)
-                    x.update(trace=q['trace'],level=q['level'],final_table=q['final_table'],final_raw=q['raw'])
-            if routed and x['level'] in ('PRODUCT','SEGMENT_PRODUCT'):
-                x['product_checked']=False
-                try:
-                    recover_product(x,p,xml,ask)
-                except Exception as e:
-                    error('product',e)
-                    x.update(level='REVIEW',reason='제품 매출 검산 미완료')
-            if x['level']=='SEGMENT':
-                tabs=filing(row)
-                t=tabs.get(int(x['final_table'][1:]))
-                if t is None or t.id!=x['final_table'] or t.raw!=x['final_raw']:
-                    raise ValueError('사업부표 원문 범위 확인 필요')
-                if (routed and not direct) or (verified and x['initial']=='OTHER' and not x.get('retained_original')):
-                    parts,gap=parent_rows(dict(row,raw=t.raw),t,ask)
-                    x['checked']=True
-                elif not routed and tagged:
-                    parts,gap=tagged_parents(t,tagged,row['scope'],row['total'])
-                elif not routed:
-                    parts,gap=parent_rows(dict(row,raw=t.raw),t,ask)
-                state=basis_search(parts,tabs,row['total'],total_scale(row))
-                x.update(parents=parts,gap=gap,basis=state)
-                overview=p['payload']['overview']
-                def decide(payload,schema):
-                    return lookup.review(request,payload,schema)
-                def verify(table,candidate,items,parent,target,audit):
-                    return check_affiliation(table,candidate,items,parent,parts,overview,target,audit,decide)
-                for parent in parts:
-                    if parent['adjustment'] or parent['krw']<=0:
-                        continue
-                    try:
-                        expand_fn=expand_disclosed if cohort.get('retry_other_percent')==30 else expand
-                        x['details'].append(expand_fn(parent,tabs,overview,ask,
-                            state['segments'][parent['value']],verify=verify))
-                    except Exception as e:
-                        error('detail '+parent['name'],e)
-                reconcile(x['details'])
-        except Exception as e:
-            error('stage2',e)
+            with tracing_context(enabled=False):
+                x = graph.invoke(state)['result']
+        except Exception as exc:
+            record_error(x, 'stage2', exc)
         print(code,x['initial'],x['level'],len(calls),x['errors'],flush=True)
-        if routed and row.get('discontinued',{}).get('filing_sha'):
+        if (cohort.get('revenue_route') and row.get('next_step') == 'detail'
+                and row.get('discontinued', {}).get('filing_sha')):
             ledger=x.get('product_cells',[]) if x.get('product_checked') else x['parents']
             x['final_discontinued_adjustments']=[
                 p['discontinued_adjustment'] for p in ledger if p.get('discontinued_adjustment')]

@@ -4,9 +4,10 @@ import json
 import re
 from pathlib import Path
 
-TAXONOMY = Path(__file__).resolve().parents[2] / "theme_match_v2/scripts/theme_match/themes27.json"
+TAXONOMY = Path(__file__).resolve().parents[2] / "theme_match_v3/scripts/theme_match/themes31.json"
 GROUPS = {
-    "소비재": {"화장품/뷰티", "식품/음료", "여행/레저", "기타소비재"},
+    "금융": {"은행", "증권", "보험", "기타금융"},
+    "소비재": {"화장품/뷰티", "식품/음료", "여행/레저", "소비재/유통"},
     "게임/미디어": {"게임", "미디어/엔터"},
     "화학/철강": {"에너지/화학", "철강/금속"},
     "건설(기타)": {"건설"}, "기계(기타)": {"기계"}, "운송(기타)": {"운송"},
@@ -20,7 +21,7 @@ def patterns():
             continue
         terms = name.split("/") + entry["desc"].split(", ")
         # Generic descriptions and short acronyms can match unrelated businesses.
-        terms = [t for t in terms if t not in {"소재·부품·장비", "소재", "IT", "IB", "SI", "카드", "진단", "플랫폼"}]
+        terms = [t for t in terms if t not in {"관련 장비", "소재·부품·장비", "소재", "IT", "IB", "SI", "카드", "진단", "플랫폼"}]
         tokens = [r"(?<![A-Za-z])" + re.escape(t) + r"(?![A-Za-z])" if t.isascii()
                   else re.escape(t.replace(" ", "")) for t in terms]
         yield name, re.compile("|".join(tokens), re.I)
@@ -31,7 +32,7 @@ RULES = dict(patterns())
 
 def classify(row):
     label = row["item"] or row["parent"] or ""
-    if re.search("미분류|추정|보류", row["status"] or "") or re.search("기타|잔여|미분류", label):
+    if re.search("미분류|추정|보류", row["status"] or "") or re.search(r"기타(?!\s*금융)|잔여|미분류", label):
         return None
     text = re.sub(r"\s+", "", label + "|" + (row["parent"] or ""))
     matches = [name for name, pattern in RULES.items() if pattern.search(text)]

@@ -1,4 +1,5 @@
 """DART-only, company-level view of the selected source and disclosed breakdown."""
+from report_period import ACTIVE as PERIOD_SPEC
 from hashlib import sha256
 from html import escape
 from pathlib import Path
@@ -92,7 +93,7 @@ def report(dest,packets,results=None):
     th,td{border:1px solid #d6e3e9;padding:6px 12px;text-align:right}td:first-child,th:first-child{text-align:left}
     tr:first-child,th{background:#173b54;color:white}tr:nth-child(even){background:#eff6f8}
     section{margin:36px 0;border-top:3px solid #14897f}h3{color:#00746e}
-    </style><body><h1>2026년 1~9월 · 33개사 매출 검산</h1>''']
+    </style><body><h1>%s · 33개사 매출 검산</h1>'''.replace('%s', PERIOD_SPEC.label)]
     page.append('<p>'+('중간 결과 · 원문 재처리 완료, 에이전트 실행 전' if pending else
                 '검산은 공시 금액만 사용합니다. 기타 합산 비율은 공시상 기타와 미확보 차액의 합을 사업부 원액으로 나눈 값입니다. 계산 잔액은 출력에만 반영하며 미확보 사업부는 원액을 유지합니다.')+'</p>')
     page[0]=page[0].replace('33개사',f'{len(packets)}개사')

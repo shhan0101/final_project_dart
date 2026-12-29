@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DART 매출 검토 · 2026.09</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#152e3c;font:15px/1.6 "Malgun Gothic",sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 20px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0 0 10px}small,p{color:#526878}b{color:#067365}
+button,input,textarea,select,a{font:inherit;padding:9px 12px;border:1px solid #ced9df;border-radius:7px;background:white;color:inherit}
+a,header button{background:#115949;color:white;text-decoration:none;cursor:pointer}button{cursor:pointer}
+.grid{display:grid;grid-template-columns:285px 1fr;gap:18px;margin-top:18px}
+aside,article{background:white;border:1px solid #dce4ea;border-radius:12px;padding:18px;min-width:0}
+nav{max-height:68vh;overflow:auto;margin-top:12px}nav button{width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f3}
+nav button:hover,nav .active{background:#e1f4ef}input,textarea{width:100%}
+section{border-top:1px solid #dee6ea;padding:16px 0;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px;border-bottom:1px solid #eee}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+strong{font-size:24px}summary{cursor:pointer;color:#526878}
+main{max-width:1440px}article{min-width:0}.compare{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:20px}
+.compare>div{min-width:0;overflow:auto}.tag{background:#d9f2e8;color:#115949;border:0;padding:3px 8px;font-size:13px;font-weight:bold;margin:3px 4px;border-radius:5px}
+.tag.other{background:#e7eaf1;color:#435167}.evidence{font-size:13px;max-height:200px;overflow:auto;padding:8px;background:white;overflow-wrap:anywhere}
+td{overflow-wrap:anywhere}td:first-child{font-size:12px;color:#566679}td:last-child{white-space:nowrap}#reference{background:#faf8f3;padding:12px;border-radius:9px}#reference td:first-child{font-size:14px;color:#453921}
+.themePair{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap;gap:4px;margin-left:4px}
+.themePair small{font-size:13px;font-weight:600;color:#3151a4;background:#ebf0fc;border-radius:5px;padding:3px 8px}
+.themePair small.empty{background:transparent;color:#526878}
+@media(max-width:1250px){.compare{grid-template-columns:1fr}}
+@media(max-width:750px){.grid{grid-template-columns:1fr}nav{max-height:165px}main{padding:12px}article{padding:10px}td{font-size:12px}}
+</style>
+<main>
+<header><div><b>2026.09 누적 · 오프라인 사전 검증</b><h1>DART 매출 검토</h1></div><div class="line"><button id="csv">검토 결과 CSV 저장 ↓</button><button id="download">JSON 백업 ↓</button></div></header>
+<p id="summary"></p><details><summary>전체 실행 통계</summary><p id="usage">API 호출 0회 · 사용 토큰 0 · MCP 절감량 미측정</p></details>
+<div class="grid">
+<aside><input id="search" placeholder="회사명 또는 종목코드" aria-label="회사 검색"><nav></nav></aside>
+<article>
+<div class="line"><div><small id="meta"></small><h2 id="company"></h2></div><a id="dart" target="_blank" rel="noopener noreferrer">DART 원문 열기 ↗</a></div>
+<section><b>전사매출</b><br><strong id="total"></strong>
+<div class="compare"><div><h3 id="status"></h3><p id="reviewFlag" hidden></p><table id="dartTable"></table></div>
+<div id="reference" hidden><h3>한경 에픽파이낸스 · 평가용</h3><p id="refInfo"></p><table id="refTable"></table>
+<details id="otherRef"><summary>별도 기준·지역 등 참고 행</summary><table id="extraTable"></table></details>
+<small>↳ 하위 항목은 상위 매출에 포함될 수 있습니다. 테마는 DART 근거로 직접 검토하세요.</small></div></div></section>
+<section>
+<div id="epicRating" hidden><label class="line" style="background:#faf8f3;padding:12px;margin-bottom:16px;border-radius:8px"><b>한경 대비 세부 수준</b><select id="epicGrade" aria-label="한경 대비 세부 수준"><option>미검토</option><option>한경보다 세세함</option><option>똑같음</option><option>안좋음</option></select></label></div>
+<div class="line"><h3>사업부 구성 검토</h3><select id="grade" aria-label="사업부 구성 평가"><option>미검토</option><option>적합</option><option>수정 필요</option><option>판단 보류</option></select></div>
+<div id="grades"></div>
+<textarea id="memo" rows="3" placeholder="공시 근거와 확인할 사항" aria-label="검토 메모"></textarea>
+<small id="storage">이 브라우저에 자동 저장됩니다. 검토가 끝나면 상단에서 CSV를 저장해 공유하세요.</small></section>
+</article></div></main>
+<script>
+const {rows,digest,usage,previous,comparison,savings,reviewer}=__SNAPSHOT__;
+const el=id=>document.getElementById(id), set=(id,t)=>el(id).textContent=t;
+const baseKey='review30-'+digest,key=baseKey+(reviewer?'-'+reviewer:''), fmt=x=>BigInt(x).toLocaleString('ko-KR');
+let notes={},current=rows[0];
+const scoped=data=>Object.fromEntries(rows.filter(r=>data[r.code]).map(r=>[r.code,data[r.code]]));
+try{notes=scoped(JSON.parse(localStorage.getItem(key)||localStorage.getItem(baseKey)||localStorage.getItem('review30-'+previous)||'{}'))}catch{}
+const hasSubs=r=>r.parts.some(p=>p.subs?.length||p.children?.some(c=>c.subs?.length));
+const checked=rows.filter(r=>r.gap!==null).length;
+set('summary',rows.length+'개사 · 고정 3개사 / 무작위 27개사　 사업부 합계 검산 '+checked+'개사 · 표 선택 대기 '+(rows.length-checked)+'개사');
+const fields=['세부제품 추출','사업부 귀속','테마 매칭'];
+if(usage){
+ document.querySelector('header b').textContent='2026.09 누적 · AI 추출 결과';
+ if(!reviewer){
+ const random=rows.filter(r=>!r.fixed), ready=random.filter(r=>r.gap!==null).length;
+ set('summary','전체 '+rows.length+'개사 · 고정 '+(rows.length-random.length)+'개사 · 무작위 '+random.length+'개사 중 검산 통과 '+ready+'개사, 보류 '+(random.length-ready)+'개사');
+ set('usage','API '+usage.requests+'회 · 입력 '+fmt(usage.tin)+' / 출력 '+fmt(usage.tout)+' 토큰 · 캐시 읽기 '+fmt(usage.cached)+' · 할인 제외 추정 $'+usage.flat_usd.toFixed(5)+' · MCP '+usage.mcp+'건'+(savings?' / 동일 경로 입력 '+fmt(savings)+'토큰 절감 추정':' / 절감량 미측정'));
+ }
+ for(const name of fields){
+ const label=document.createElement('label'),box=el('grade').cloneNode(true);
+ label.className='line';label.style.marginBottom='8px';box.id=name;box.setAttribute('aria-label',name);
+ label.append(name,box);el('grades').append(label);box.onchange=record;
+ }
+}
+if(reviewer){
+ document.title=reviewer+' · DART 매출 검토';
+ document.querySelector('h1').textContent=reviewer+' · 매출 검토';
+ el('usage').parentElement.hidden=true;
+ set('summary','담당 '+rows.length+'개사 · 서브테마가 있는 기업 '+rows.filter(hasSubs).length+'개사');
+ set('csv',reviewer+' 검토 결과 CSV 저장 ↓');
+ if(location.protocol!=='file:'){
+ const link=document.createElement('a');link.href='/';link.textContent='담당자 변경';document.querySelector('header').append(link);
+ }
+}
+function list(){
+ const nav=document.querySelector('nav');nav.replaceChildren();
+ for(const r of rows){
+ if(!(r.name+r.code).toLowerCase().includes(el('search').value.trim().toLowerCase()))continue;
+ const b=document.createElement('button');b.className=r===current?'active':'';
+ const n=notes[r.code],reviewed=n&&[n.grade,n['한경 대비 세부 수준'],...fields.map(k=>n[k])].some(v=>v&&v!=='미검토');
+ b.textContent=(r.fixed?'★ ':'')+r.name+(hasSubs(r)?' · 서브 있음':'')+' · '+(r.gap===null?'확인 필요':reviewed?'기록 있음':r.forced?'강제 선택':'미검토');
+ b.onclick=()=>show(r);nav.append(b);
+ }}
+function addEntry(t,v,child=false){
+ const tr=t.insertRow();if(!child)tr.style.background='#edf4f5';
+ const name=tr.insertCell();name.style.fontSize='14px';name.style.color='inherit';name.title=v.table||'';
+ name.append((child?'↳ ':'')+v.name+(v.adjustment?' (조정)':''));
+ if(v.reason||v.theme){
+ const b=document.createElement('button'),info=document.createElement('div');
+ b.className='tag'+(v.theme==='기타'?' other':'');
+ b.textContent='메인테마: '+(v.theme||'확인 필요')+' ▾';b.title='분류 사유와 공시 근거 보기';
+ const subs=v.subs||[],sub=document.createElement('small');
+ sub.className=subs.length?'':'empty';sub.textContent='서브테마: '+(subs.map(s=>s.theme).join(', ')||'없음');
+ info.hidden=true;info.className='evidence';info.textContent=[v.reason,...(v.evidence||[])].filter(Boolean).join(' · ');
+ b.setAttribute('aria-expanded','false');b.onclick=()=>{info.hidden=!info.hidden;b.setAttribute('aria-expanded',String(!info.hidden))};
+ for(const s of subs){
+ const p=document.createElement('p');p.textContent=[s.theme,s.reason,s.section,s.quote].filter(Boolean).join(' · ');info.append(p);
+ }
+ const pair=document.createElement('span');pair.className='themePair';pair.append(b,sub);name.append(pair,info);
+ }
+ if(v.status){const s=document.createElement('small');s.style.display='block';s.textContent='세부제품 '+v.status;name.append(s)}
+ if(v.computed!==undefined){
+ tr.style.background='#fff6df';
+ const note=document.createElement('small');note.style.display='block';
+ note.textContent='사업부 내 '+v.within+' · 테마 미매칭';name.append(note);
+ tr.insertCell().textContent=fmt(v.computed)+' (계산값)';
+ }else tr.insertCell().textContent=v.amount===null?'—':fmt(v.amount);
+}
+function show(r){
+ current=r;list();const done=r.gap!==null;
+ set('company',r.name);set('meta',(r.fixed?'고정':'무작위')+' · '+r.code+' · '+r.scope);
+ el('dart').href='https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+r.receipt;
+ set('total',fmt(r.total)+' '+r.currency);
+ set('status',done?'사업부 합계 검산 통과':'1차 표 선택 대기 · 후보 '+r.candidates+'개');
+ const t=el('dartTable');t.replaceChildren();
+ if(comparison){
+ el('epicRating').hidden=false;
+ el('epicGrade').value=notes[r.code]?.['한경 대비 세부 수준']||'미검토';
+ el('reference').hidden=false;
+ const ref=comparison[r.code],rt=el('refTable');rt.replaceChildren();
+ set('refInfo',ref?.note||'동일 기간 자료 없음');
+ for(const item of ref?.items||[]){
+ const tr=rt.insertRow();tr.insertCell().textContent=item.name;tr.insertCell().textContent=item.value;
+ }
+ const ot=el('extraTable');ot.replaceChildren();el('otherRef').hidden=!ref?.other?.length;el('otherRef').open=false;
+ for(const item of ref?.other||[]){
+ const tr=ot.insertRow();tr.insertCell().textContent=item.name;tr.insertCell().textContent=item.value;
+ }}
+ for(const v of r.parts){const tr=t.insertRow();for(const x of [v.table,v.name+(v.adjustment?' (조정)':''),fmt(v.amount)])tr.insertCell().textContent=x}
+ el('grade').disabled=!done;el('grade').value=notes[r.code]?.grade||'미검토';el('memo').value=notes[r.code]?.memo||'';
+ if(usage){
+ const u=r.usage;
+ set('status',done?({SEGMENT:'사업부',PRODUCT:'제품',SEGMENT_PRODUCT:'사업부·제품 혼합'}[r.level]+' 합계 검산 통과'):'합계 검산 보류');
+ el('reviewFlag').hidden=done&&!r.forced;
+ set('reviewFlag',(r.forced?'⚑ 1차 강제 선택 · 원문 우선 확인　':'')+(done?'':r.reason));
+ t.replaceChildren();
+ for(const v of r.parts){
+ addEntry(t,v);
+ for(const c of v.children||[])addEntry(t,c,true);
+ }
+ for(const name of fields){
+ el(name).value=notes[r.code]?.[name]||'미검토';
+ el(name).disabled=!done||(name==='테마 매칭'&&!u.theme)||(name==='사업부 귀속'&&r.level==='PRODUCT');
+ }
+ el('grade').disabled=!done||r.level==='PRODUCT';
+ }
+}
+function record(){
+ notes[current.code]={grade:el('grade').value,memo:el('memo').value};
+ if(comparison)notes[current.code]['한경 대비 세부 수준']=el('epicGrade').value;
+ if(usage)for(const name of fields)notes[current.code][name]=el(name).value;
+ try{localStorage.setItem(key,JSON.stringify(notes))}catch{set('storage','자동 저장 실패 · 검토 기록 저장 버튼을 사용하세요.')}
+}
+el('memo').oninput=record;el('grade').onchange=()=>{record();list()};el('search').oninput=list;
+el('epicGrade').onchange=()=>{record();list()};
+el('csv').onclick=()=>{
+ const columns=['검토자','종목코드','회사명','DART 원문','한경 대비 세부 수준','사업부 구성',...fields,'메모'];
+ const records=rows.map(r=>{
+ const n=notes[r.code]||{},rating=(v,skip=false)=>skip?'해당 없음':v||'미검토';
+ return [reviewer||'',r.code,r.name,'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='+r.receipt,
+ rating(n['한경 대비 세부 수준']),rating(n.grade,r.level==='PRODUCT'||r.gap===null),
+ ...fields.map(k=>rating(n[k],r.gap===null||(k==='테마 매칭'&&!r.usage?.theme)||(k==='사업부 귀속'&&r.level==='PRODUCT'))),n.memo||''];
+ });
+ function quote(value){
+ let s=String(value);if(/^\s*[=+@-]/.test(s))s="'"+s;
+ return '"'+s.replaceAll('"','""')+'"';
+ }
+ const csv=[columns,...records].map(line=>line.map(quote).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ a.download=(reviewer||'전체')+'_검토결과.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+el('download').onclick=()=>{
+ const assigned=rows.map(({code,name})=>({code,name}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({digest,reviewer,assigned,notes:scoped(notes)},null,2)],{type:'application/json'}));
+ a.download='review-'+(reviewer?reviewer+'-':'')+digest.slice(0,12)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};show(current);
+</script></html>

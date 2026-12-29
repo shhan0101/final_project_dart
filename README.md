@@ -4,6 +4,12 @@
 
 [문서 목차](docs/README.md) · [실행 흐름](docs/pipeline.md) · [검산 기준](docs/validation.md) · [한계와 개선사항](docs/limitations.md)
 
+## 운영 구조
+
+기본 실행은 **고정 파이프라인**으로 확정했다. Python이 처리 순서와 검산을 관리하고 LLM이 표 선택과 매출 항목 해석을 담당한다. `run.cmd`에서 `revenue_extraction/run_pipeline33.py`를 실행한다.
+
+[선정 근거와 33개사 발표 자료](docs/pipeline_decision.md) · [멀티에이전트 실험 보관소](experiments/multi_agent/README.md)
+
 ## 처음 실행하기
 
 Windows PowerShell에서 `run.cmd`가 있는 저장소 루트를 작업 폴더로 사용한다. 아래 예시는 Python 3.12와 [uv](https://docs.astral.sh/uv/getting-started/installation/) 기준이다. **웹 화면만 확인하려면 1~3단계만 진행한다.** 원본 공시와 DB 암호는 Git에 들어 있지 않다.
@@ -53,7 +59,7 @@ OPENAI_API_KEY2=
 .\run_web.cmd
 ```
 
-[ETF 탐색기 열기](http://127.0.0.1:8787/) · 종료는 `Ctrl+C`. 시작 시 Supabase의 데이터를 읽으므로 DB 갱신 후에는 서버를 재시작한다. 웹 계정은 `public.theme_etf`, `public.etf_holding`, `public.etf_classification`, `public.etf_selection_basis`, `financial.revenue_weights`를 조회할 수 있어야 한다. 빈 DB에 실행하면 데이터가 자동으로 생성되지 않는다.
+[ETF 탐색기 열기](http://127.0.0.1:8787/) · 종료는 `Ctrl+C`. 시작 시 Supabase의 데이터를 읽으므로 DB 갱신 후에는 서버를 재시작한다. 웹 계정은 `public.theme_etf`, `public.etf_holding`, `public.etf_classification`, `public.etf_selection_basis`, `financial.extraction_runs`, `financial.segment_revenues`, `financial.segment_themes`를 조회할 수 있어야 한다. 빈 DB에 실행하면 데이터가 자동으로 생성되지 않는다.
 
 ETF 태그는 DB 원본을 사용한다. 화면의 순도는 공시 매출 항목명과 사업부명으로 계산한 추정치다. 사업부 매칭기의 서브테마는 표시하거나 합산하지 않는다.
 
@@ -120,7 +126,11 @@ if ($LASTEXITCODE -ne 0) { throw "ZIP 검사 실패" }
 
 새 실행마다 다른 ID를 사용한다. [실행 모드와 결과 경로](docs/pipeline.md)를 참고한다. 로컬 XML을 사용하는 이 경로에는 DART API 키가 필요 없다.
 
-### 6. 테마 매칭 V2를 별도로 실행할 때
+### 6. 테마 매칭 V3 직접 연결
+
+[직접 연결 안내](integration/README.md)에 따라 추출 시 `--themes`를 추가하거나 기존 실행에 `--themes-only`를 사용한다. DB 없이 검산 결과를 사용한다.
+
+#### 이전 V2를 별도로 실행할 때
 
 루트와 별개로 `theme_match_v2/.env`를 읽는다. OpenAI 패키지 버전이 달라 전용 환경을 사용한다.
 
@@ -135,7 +145,7 @@ Set-Location ..
 
 - `TEAM_DB_ADMIN_URL`에는 DART 출처 사업부를 조회할 PostgreSQL 연결 문자열을 넣는다. 같은 DB의 조회 권한이 있다면 `SUPABASE_DB_URL`에 쓴 값을 사용한다. `--dry-run`에서도 연결한다.
 - `OPENAI_API_KEY`는 모델 호출용이다. `DART_API_KEY`는 별도 다운로드 스크립트 `fetch_reports.py`를 사용할 때만 [OpenDART](https://opendart.fss.or.kr/)에서 발급받아 입력한다.
-- [V2 실행 안내](theme_match_v2/README.md)의 CSV와 `01_data/processed/theme_eval/report_parts/` 입력은 별도로 준비한다. 기본 추출 결과와 V2는 아직 자동 연결되지 않는다.
+- [V2 실행 안내](theme_match_v2/README.md)의 CSV와 `01_data/processed/theme_eval/report_parts/` 입력은 별도로 준비한다. 기본 연결은 V3를 사용한다.
 
 ## 저장소 구성
 
@@ -144,11 +154,11 @@ Set-Location ..
 | 매출 추출기와 테스트 | [revenue_extraction/](revenue_extraction/) |
 | 원본 ZIP 검증과 XML 색인 | [revenue_extraction/preprocessing/](revenue_extraction/preprocessing/) |
 | 로컬 가상환경과 실행 데이터 | `experiments/segments/` (Git 제외) |
-| 테마 매칭 | [theme_match_v2/](theme_match_v2/) |
+| 테마 매칭 | [V3 직접 연결](integration/README.md) |
 | 모듈 연결 설계 | [integration/](integration/) |
 | 웹 화면과 API | [프론트엔드](web/frontend/) · [백엔드](web/backend/) |
 | 공통 경로 | [pipeline_paths.py](revenue_extraction/pipeline_paths.py) |
 | 실행별 산출물 | `experiments/segments/results/all_table_candidates/pipeline33/<RUN_ID>/` |
 | 이전 실험과 도구 | [보관 브랜치](https://github.com/shhan0101/final_project_dart/tree/codex/archive-before-cleanup) |
 
-한경 자료는 [저장소 지침](AGENTS.md)에 따라 결과 고정 후 별도 평가에서만 사용한다. 기본 실행에는 평가, CSV 내보내기, DB 업로드가 포함되지 않는다.
+한경 자료는 결과 고정 후 별도 평가에서만 사용한다. 기본 실행에는 평가, CSV 내보내기, DB 업로드가 포함되지 않는다.

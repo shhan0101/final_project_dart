@@ -1,5 +1,7 @@
 """XML-only checks. No reference data and no table reselection."""
 import re
+from report_period import ACTIVE as PERIOD_SPEC
+from revenue_period import period_matches
 from table_search50 import number,flat,SCALES
 from extract_selected import Grid,valid
 
@@ -70,11 +72,11 @@ def inspect(t,cells):
                 items.insert(0,(desc[0],k));change('설명에 명시된 보고부문 복원')
     else:
         x=next(iter(xs));y=min(ys)
-        if re.search('202[0-5](년|연도)',head(y,x)):
-            now=[j for j in g.cols if re.search('2026(년|연도)',head(y,j)) and '금액' in head(y,j) and any(k in head(y,j) for k in ('3분기','반기','2분기'))]
+        if re.search(PERIOD_SPEC.past+'(년|연도)',head(y,x)):
+            now=[j for j in g.cols if re.search(PERIOD_SPEC.end[:4]+'(년|연도)',head(y,j)) and '금액' in head(y,j) and re.search(PERIOD_SPEC.header, head(y,j))]
             if len(now)==1:
                 x=now[0];items=[(l,g.at(i,x)) for (l,v),(i,j) in zip(items,coords)]
-                change('2026년 당기 금액 열로 이동')
+                change(PERIOD_SPEC.label+' 당기 금액 열로 이동')
             else:flag('과거 기간 열')
         net=[j for j in g.cols if '연결제거후순매출액' in head(y,j)]
         if len(net)==1 and x!=net[0]:
@@ -86,8 +88,8 @@ def inspect(t,cells):
     if not items or len({v for l,v in items})!=len(items):raise ValueError('금액 셀 누락 또는 중복')
     checked=[]
     for l,v in items:
-        i,j=pos(v);ctx=t.meta[v].get('ACONTEXT','');label=t.cells[l]
-        if ctx.startswith('PFY') or 'dTQQ' in ctx or 'dHYQ' in ctx or '3개월' in head(i,j) and '누적' not in head(i,j):flag('누적 기간 재확인')
+        i,j=pos(v);label=t.cells[l]
+        if not period_matches(t,g,v,PERIOD_SPEC):flag('누적 기간 재확인')
         if not horizontal and re.search('평균잔액|비중$|비율$|수량$|이자율$',head(i,j)):flag('매출액 열 아님')
         if re.match(r'^.{1,20}사업부(문)?[는은]',label):
             label=re.split('사업부문?[는은]',label)[0]+'사업부'
@@ -108,7 +110,7 @@ def inspect(t,cells):
         for j in g.cols:
             k=g.at(y,j)
             title=head(y,j)
-            if not g.current(k) or '3개월' in title:continue
+            if not k or not period_matches(t,g,k,PERIOD_SPEC):continue
             if re.search(r'(합계|연결후금액)(?:누적)?$',title):add(k)
         if len(refs)>1:
             grand=[k for k in refs if re.search(r'합계합계|지역합계|기업전체합계|연결후금액|총계합계',head(y,pos(k)[1]))]

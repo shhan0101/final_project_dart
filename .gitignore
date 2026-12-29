@@ -34,3 +34,8 @@ node_modules/
 *.svg
 /experiments/segments/
 /archive/
+
+# Local agent instructions and private evaluation reports
+AGENTS.md
+CLAUDE.md
+/docs/evaluation/

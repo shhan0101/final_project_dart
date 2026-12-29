@@ -7,7 +7,7 @@
 ## 흐름
 
 1. 보고서에서 사업의 개요, 주요 제품 및 서비스, 매출 및 수주상황 절을 잘라 냅니다.
-2. 회사 매출의 1% 미만인 사업부는 AI 없이 "기타"로, 매출 추출에서 나누지 못한 "전사 미분류"와 "미분류 잔여"는 `unknown`으로 둡니다.
+2. 회사 매출의 1% 미만인 사업부는 AI 없이 "기타"로 둡니다.
 3. 보고서 문장마다 번호를 붙이고 회사마다 AI를 한 번 불러, 사업부마다 테마 하나와 근거 문장 번호, 이유를 받습니다.
 4. 코드가 테마 이름과 문장 번호를 검사하고, 번호에 맞는 원문을 근거로 넣습니다. 통과하지 못하면 `unknown`으로 남깁니다.
 
@@ -25,7 +25,7 @@ pip install -r requirements.txt
 |---|---|
 | `DART_API_KEY` | 보고서 받기 |
 | `OPENAI_API_KEY` | 테마 고르기 |
-| `TEAM_DB_ADMIN_URL` | 팀 DB의 매출 비중 읽기 |
+| `TEAM_DB_ADMIN_URL` | 팀 DB의 사업부 목록 읽기 |
 
 ## 실행
 
@@ -46,13 +46,9 @@ python scripts/theme_match/match_themes.py 입력_예시/사업부_서진시스�
 
 # 4. 결과를 segment_themes 형식으로 합치기
 python scripts/theme_match/db_rows.py <결과 폴더> <출력 CSV>
-
-# 5. ETF 하나의 항목 목록 뽑기(3번의 입력), 결과로 순도 계산하기
-python scripts/theme_match/etf_purity.py sample <ETF 코드> <기준일>
-python scripts/theme_match/etf_purity.py purity <ETF 코드> <기준일> <결과 CSV>
 ```
 
-- 사업부 CSV에는 `company_code`, `company_name`, `period`, `segment_id`, `segment_name` 칸이 있어야 합니다. `segment_id`는 `financial.revenue_weights`의 `id`입니다.
+- 사업부 CSV에는 `company_code`, `company_name`, `period`, `segment_id`, `segment_name`, `segment_revenue` 칸이 있어야 합니다.
 - `--limit`은 처리할 사업부 수이고, 적지 않으면 5개만 처리합니다.
 - 한 번 실행의 한도는 호출 250번, $1입니다. 넘으면 멈추고, 남은 사업부는 `unknown`으로 적습니다.
 
@@ -71,12 +67,11 @@ python scripts/theme_match/etf_purity.py purity <ETF 코드> <기준일> <결과
 |---|---|
 | `fetch_reports.py`, `report_parts.py` | 보고서를 받아 세 절 자르기 |
 | `match_themes.py` | 테마 고르기, 근거 검사 |
-| `themes31.json` | 테마 이름, 정의, 예시, 경계 |
+| `themes31.json` | 테마 이름과 예시 |
 | `db_rows.py` | 결과 CSV 합치기 |
-| `etf_purity.py` | ETF 하나의 순도 계산 |
 | `llm.py`, `team_db.py` | OpenAI 호출과 한도, 팀 DB 읽기 전용 접속 |
 
 ## 연결하는 곳
 
-- 테마 이름과 예시는 받은 표 그대로이고, 정의와 경계는 2026-12-28에 임시로 정한 것입니다. `themes27.json`은 웹(`web/backend/purity.py`)이 읽고 있어 남겨 두었습니다.
-- 같은 회사의 사업부 이름과 매출 비중은 `company_segments()`가 팀 DB `financial.revenue_weights`에서 읽습니다. 입력 ID와 기간, 보고서 접수번호가 일치해야 합니다. 웹의 공시 항목명 기반 추정은 이 모델 실행과 별개입니다.
+- 31개 테마를 사용합니다. IT 하드웨어와 소프트웨어를 구분하고 금융은 은행·증권·보험·기타금융으로 분류합니다.
+- 같은 회사의 사업부 목록과 매출은 `company_segments()`가 팀 DB의 DART 출처 행만 읽습니다. 입력 ID와 기간이 일치해야 합니다. 웹의 공시 항목명 기반 추정은 이 모델 실행과 별개입니다.

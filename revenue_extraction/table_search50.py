@@ -1,7 +1,9 @@
 """Independent filing-only search. Run from revenue_extraction."""
+from report_period import ACTIVE as PERIOD_SPEC
 from pipeline_paths import PROJECT_ROOT, RESULTS, DART_XML
 from pathlib import Path
-import csv, json, re, html, hashlib, concurrent.futures as cf, sys
+import csv, json, re, hashlib, concurrent.futures as cf, sys
+from dart_text import clean
 from decimal import Decimal
 from functools import cached_property
 
@@ -36,8 +38,6 @@ def reporting_unit(t):
  if len(units)!=1:return ''
  unit=units.pop()
  return unit if unit in SCALES else ''
-def clean(s):
- return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
 def flat(s):return re.sub(r'\s','',s)
 def dumps(d):return json.dumps(d,ensure_ascii=False,separators=(',',':'))
 def number(s):
@@ -54,12 +54,12 @@ class Table:
   self.text=clean(raw)
   units=re.findall('단위[:：]?(백만원|천원|억원|원)',flat(pre+clean(raw[:500])))
   self.unit=units[-1] if units else ''
-  ctx=set(re.findall(r'ACONTEXT="([CP]FY\d+d(?:TQ|HY)[AQ])_',raw))
+  ctx=set(re.findall(r'ACONTEXT="([CP]FY\d+d(?:(?:TQ|FQ|HY)[AQ]|FY))_',raw))
   self.ctx=sorted(ctx)
   t=flat(self.text[:420]+' '+pre[-130:])
   self.score=3*len(set(re.findall('매출액|매출실적|주요제품|매출비중|사업부문|매출유형|영업부문|보고부문|품목|외부고객|부문별|매출합계',t)))
   self.score+=6*bool(re.search(r'매출|수익',t))+4*('합계' in flat(self.text))
-  self.score+=12*(bool({'CFY2026dTQA','CFY2026dHYA'} & ctx))+8*('SegmentsAxis' in raw)
+  self.score+=12*(PERIOD_SPEC.context in ctx)+8*('SegmentsAxis' in raw)
   self.score-=25*bool(re.search('수주잔고|매출채권|매출원가명세|가격변동|생산실적|연구개발비|지역별|국가별|주요고객',t))
   if ctx and not any(x.startswith('CFY') for x in ctx):self.score-=50
  @cached_property
@@ -77,7 +77,7 @@ class Table:
     self.cells[k]=v;self.meta[k]=attr
     if v:
      context=attr.get('ACONTEXT','')
-     hint=('전기' if context.startswith('PFY') else '누적' if context.startswith(('CFY2026dTQA','CFY2026dHYA')) else '3개월' if context.startswith(('CFY2026dTQQ','CFY2026dHYQ')) else '')
+     hint=('전기' if context.startswith('PFY') else '누적' if context.startswith(PERIOD_SPEC.context+'_') else '3개월' if context.startswith(PERIOD_SPEC.context[:-1]+'Q_') else '')
      line.append(k+'='+v[:95]+('['+hint+']' if hint else ''))
     x+=dx
    lines.append(' '.join(line))
