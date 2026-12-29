@@ -43,7 +43,10 @@ const displayKeys = map => Object.fromEntries(
 );
 
 export async function load() {
-  const [data,H,BSK] = await Promise.all(['explorer','history','basket'].map(get));
+  const [data,H,BSK,SCR] = await Promise.all([
+    ...['explorer','history','basket'].map(get),
+    fetch('screen.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))  // KRX 시총·거래대금 고정 자료
+  ]);
   for (const code of Object.keys(H.etfs)) H.etfs[code] = displayKeys(H.etfs[code]);
   BSK.themes = BSK.themes.map(displayTheme);
   for (const stock of Object.values(BSK.co)) stock.s = displayKeys(stock.s);
@@ -67,6 +70,6 @@ export async function load() {
   });
   return {
     D:{base_date:data.day,source_period:data.period || '',model:data.model,etfs},
-    EV:{period:data.period,model:data.model,cos}, H, SEL, BSK, SCR:{}
+    EV:{period:data.period,model:data.model,cos}, H, SEL, BSK, SCR
   };
 }

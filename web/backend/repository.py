@@ -4,6 +4,8 @@ from dotenv import dotenv_values
 import psycopg
 from psycopg.rows import dict_row
 
+FIN_PERIOD = "2026-09"  # company_financials 3분기 3개월 단독
+
 
 def read_snapshot():
     root = Path(__file__).resolve().parents[2]
@@ -70,4 +72,10 @@ def read_snapshot():
               AND ticker IN (SELECT company_code FROM public.etf_holding WHERE base_date=%s)
             GROUP BY ticker,d,m1,m3
         """,(day,day)).fetchall()
-        return days,run,funds,holdings,sales,prices
+        financials = db.execute("""
+            SELECT company_code AS code,period,revenue,operating_profit AS op,total_assets AS assets,
+                   total_liabilities AS debt
+            FROM financial.company_financials
+            WHERE period=%s AND company_code IN (SELECT company_code FROM public.etf_holding WHERE base_date=%s)
+        """,(FIN_PERIOD,day)).fetchall()
+        return days,run,funds,holdings,sales,prices,financials
