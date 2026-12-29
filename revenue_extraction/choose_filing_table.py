@@ -1,4 +1,5 @@
 """One reporting-period ledger per filing. Only reads hash-pinned disclosure artifacts."""
+from report_period import ACTIVE as PERIOD_SPEC
 from pipeline_paths import PROJECT_ROOT, RESULTS
 from pathlib import Path
 from hashlib import sha256
@@ -61,7 +62,7 @@ def payload(r,s,lookup=None,merged=None):
     marks,overview=sections(s)
     starts=[x[0] for x in marks]
     p=dict(company=r['name'],code=r['code'],receipt=r['receipt'],scope=st.get('scope'),
-           period='CFY2026dTQA' if target else None,total_won=target,
+           period=PERIOD_SPEC.context if target else None,total_won=target,
            overview=overview,tables={},options=[])
     if not target or target<=0:
         return p
@@ -181,7 +182,7 @@ def run(p,lookup,model,*,reviewer=None,search=None,xml=None):
                 answer=validate(set(lookup)|set(raw),agent(p))
                 trace.append(dict(stage=stage,number=answer))
                 if answer in raw:
-                    if not search or not xml or p.get('period')!='CFY2026dTQA':
+                    if not search or not xml or p.get('period')!=PERIOD_SPEC.context:
                         return unresolved('원문 판독 필요')
                     from explore_filing_table import read_amount_table
                     text=xml() if callable(xml) else xml
@@ -195,7 +196,7 @@ def run(p,lookup,model,*,reviewer=None,search=None,xml=None):
                                 model_number=trace[0]['number'],trace=trace)
         else:
             trace.append(dict(stage='skip',reason='입력 한도 초과' if lookup or raw else '검산 후보 없음'))
-        if not search or not xml or p.get('period')!='CFY2026dTQA':
+        if not search or not xml or p.get('period')!=PERIOD_SPEC.context:
             return unresolved('추가 공시 탐색 필요')
         from explore_filing_table import explore
         text=xml() if callable(xml) else xml

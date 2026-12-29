@@ -6,6 +6,28 @@ from table_search50 import Table, reporting_unit, currency_of, SCALES
 
 
 class ReportingRevenue(unittest.TestCase):
+    def test_finance_segments(self):
+        from etf_tag_tables import SEG, SC
+        from axis828_reconcile import OP
+        from revenue_route import finance_segments
+        def cell(i, dims, amount):
+            return dict(stmt=False,scope='연결',table='T8',cell=f'R3C{i}',ctx=PERIOD+f'_scope{i}',
+                        code='ifrs-full_Revenue',won=amount,raw=str(amount),unit='원',dec='0',scale=1,
+                        paths=[[('label','수익')],[('h','부문'),('s',f'사업{i}')]],neg='N',
+                        dims=dims,head='영업부문',pre='')
+        facts=[cell(2,{SC:OP,SEG:'OneMember'},70),cell(3,{SC:OP,SEG:'TwoMember'},40),
+               cell(4,{SC:OP},110),cell(5,{SC:'MaterialReconcilingItemsMember'},-10),cell(6,{},100)]
+        filing=dict(stock='000001',name='예시',receipt='123',sha='abc',facts=facts)
+        result=finance_segments(filing,'연결')
+        self.assertEqual(result['route'],'finance')
+        self.assertEqual(result['finance_basis'],'segments')
+        self.assertEqual([p['krw'] for p in result['parents']],[70,40,-10])
+        self.assertEqual(result['total_source']['cell'],'R3C6')
+        for change in [dict(won=125),dict(scope='별도'),dict(ctx='PFY2025dTQA_x'),
+                       dict(code='ifrs-full_InterestRevenueExpense'),dict(dims={SC:OP})]:
+            invalid=dict(filing,facts=facts[:-1]+[dict(facts[-1],**change)])
+            self.assertIsNone(finance_segments(invalid,'연결'))
+
     def setUp(self):
         def item(i,label,code,amount):
             return dict(stmt=True,scope='연결',table='T4',cell=f'R{i}C3',ctx=PERIOD+'_scope',

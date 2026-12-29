@@ -1,11 +1,12 @@
 """Strict DART Q3 YTD route. Keep product and obligation evidence separate."""
+from report_period import ACTIVE as PERIOD_SPEC
 from collections import defaultdict
 import re
 
 from all_table_candidates import Grid, SCALES, TABLES, Table, clean, flat, label_for, label_span, pos, won
 from stage1_axes import CODES, CON, PROD, SC, SEG, parse
 
-PERIOD = 'CFY2026dTQA'
+PERIOD = PERIOD_SPEC.context
 OBLIGATION = 'PerformanceObligationsAxis'
 ADJUSTMENTS = {'MaterialReconcilingItemsMember', 'EliminationOfIntersegmentAmountsMember'}
 

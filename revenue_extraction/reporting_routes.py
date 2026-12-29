@@ -1,7 +1,7 @@
 """Offline entry for the frozen 2026-09 DART population, including exceptions."""
 from positive_krw_batch import BASE, BASE_HASH, AUDIT, read, sha, ROOT, scan, hold_reason, csv_bytes, encode
 from etf_tag_scan import TABLES, PERIOD
-from revenue_route import plan, check_handoff
+from revenue_route import plan, check_handoff, finance_route
 from table_search50 import currency_of
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -41,11 +41,7 @@ def route(a):
               and v['table']+':'+v['cell']==a['근거 위치']]
         if len(refs)!=1:
             return dict(head,route='unavailable',reason='금융 손익계산서 근거 미확인')
-        tid=refs[0]['table']
-        raw=next(m[0] for i,m in enumerate(TABLES.finditer(xml),1) if 'T'+str(i)==tid)
-        return dict(head,route='finance',table=tid,raw=raw,filing_sha=f['sha'],
-                    period='2026-09',total=None,source_cell=a['근거 위치'],
-                    theme=[dict(item_name='금융',revenue_ratio=1,weight_basis='업종 고정')])
+        return finance_route(f,a['범위'],refs[0])
     r=plan(f)
     ref=r.get('total_source',{})
     expected=int(a['기존 전사금액'] or a['추가 매출 후보'])
@@ -79,8 +75,8 @@ def main():
             if kind=='finance' and r['route']=='finance':finance.append(r)
             report.append(dict(종목코드=r['code'],회사=r['company'],ETF=a['ETF'],유형=kind,
                 경로=r['route'],통화=r.get('currency'),전사금액=r.get('total'),근거=a['근거 위치'],
-                표=r.get('table'),테마='금융' if r['route']=='finance' else '',
-                비중=1 if r['route']=='finance' else '',사유=r.get('reason'),접수번호=r['receipt']))
+                표=r.get('table'),테마='',금융기준=r.get('finance_basis',''),
+                비중=1 if r.get('finance_basis')=='single' else '',사유=r.get('reason'),접수번호=r['receipt']))
             if len(report)%100==0:print(len(report),flush=True)
     print(Counter((v['유형'],v['경로']) for v in report))
     files={'routes.csv':csv_bytes(report),'finance.json':encode(finance),

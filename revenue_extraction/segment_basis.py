@@ -1,4 +1,5 @@
 """Deterministic pre-detail node. Only promote reconciled DART segment matrices."""
+from report_period import ACTIVE as PERIOD_SPEC
 import re
 from all_table_candidates import SCALES,flat
 from verify_selected import pos
@@ -47,7 +48,7 @@ def matrix(t,parents,total,precision=1):
             if not re.fullmatch(r'-?\d+|\(\d+\)',v):
                 break
             ctx=t.meta[key].get('ACONTEXT','')
-            if ctx and not ctx.startswith('CFY2026dTQA'):
+            if ctx and not ctx.startswith(PERIOD_SPEC.context):
                 break
             n=int(v.strip('()'))*unit*(-1 if v.startswith('(') else 1)
             block[ref]=dict(krw=n,cell=key,table=t.id)
@@ -80,7 +81,7 @@ def basis_search(parts,tables,total,precision=1):
         names=[p['name'] for p in parents if norm(p['name']) and norm(p['name']) in norm(text)]
         if not t.unit:
             status='note_or_no_unit'
-        elif t.ctx and not any(c.startswith('CFY2026dTQA') for c in t.ctx):
+        elif t.ctx and not any(c.startswith(PERIOD_SPEC.context) for c in t.ctx):
             status='other_period'
         elif '지역' in text[:120] and not names:
             status='geography'
@@ -88,7 +89,7 @@ def basis_search(parts,tables,total,precision=1):
             status='not_all_segments'
         elif ('재무제표' in t.section and ('연결' in t.section)!=(t.scope=='연결')):
             status='scope'
-        elif not t.ctx and not re.search('2026년3분기|2026년9월',text[:150]+flat(t.pre[-90:])):
+        elif not t.ctx and not re.search(PERIOD_SPEC.header,text[:150]+flat(t.pre[-90:])):
             status='period_unverified'
         else:
             data=matrix(t,parents,total,precision)

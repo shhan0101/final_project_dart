@@ -1,4 +1,5 @@
 """DART-only fresh sample. No evaluation data or prior decisions."""
+from report_period import ACTIVE as PERIOD_SPEC
 import sys, re, json, random
 from hashlib import sha256
 from concurrent.futures import ThreadPoolExecutor
@@ -58,9 +59,9 @@ def sample():
 
 def run(path,packets,replay=None):
     if replay is None:
-        from openai import OpenAI, APIError
-        client=OpenAI(api_key=trial.pipeline_api_key(),
-                      max_retries=0,timeout=90)
+        from openai import APIError
+        from extraction_llm import extraction_model, decide
+        client=extraction_model(MODEL,trial.pipeline_api_key(),90)
 
     def choose(packet):
         from revenue_route import route_selection,reporting_prompt
@@ -75,7 +76,7 @@ def run(path,packets,replay=None):
             files=list(path.glob(key+'-*.json'))
             if replay is not None:
                 rec=replay[key]
-            elif files:
+            elif files and not any(a.startswith('--from30=') for a in sys.argv):
                 f,=files
                 rec=pinned(f,f.stem.split('-')[-1])
             else:
@@ -85,14 +86,14 @@ def run(path,packets,replay=None):
                          key=key,allowed=allowed,number=None)
                 if revenue:rec.update(input=payload,prompt=prompt)
                 try:
-                    response=client.responses.create(model=MODEL,store=False,instructions=prompt,
-                        input=json.dumps(payload,ensure_ascii=False),max_output_tokens=1000,
-                        text={'format':dict(type='json_schema',name='pick',strict=True,schema=schema)})
-                    rec.update(id=response.id,usage=response.usage.model_dump())
-                    if response.status=='completed':
-                        answer=json.loads(response.output_text)
+                    response=decide(client,trial.fresh_prompt(prompt),payload,schema,'pick',1000)
+                    rec.update(id=response['id'],usage=response['usage'])
+                    if response['status']=='completed':
+                        answer=json.loads(response['output'])
                         rec['number']=answer['number']
                 except (APIError,ValueError,KeyError,TypeError) as error:
+                    if isinstance(error,APIError):
+                        raise RuntimeError(f"Model request failed: {type(error).__name__} {getattr(error,'status_code',None)} {getattr(error,'code',None)}") from None
                     rec['error']=type(error).__name__
                 save(path,key,rec)
             if rec['key']!=key:
@@ -127,7 +128,7 @@ def run(path,packets,replay=None):
     assert len({r['code'] for r in rows})==len(packets)
     packet_file,=path.glob('packets-*.json')
     result=save(path,'replay' if replay is not None else 'reviewed',
-                dict(sample=path.name,model=MODEL,period='CFY2026dTQA',
+                dict(sample=path.name,model=MODEL,period=PERIOD_SPEC.context,
                      packets=packet_file.name,results=rows))
     print(result)
     return rows

@@ -1,4 +1,6 @@
 """Offline stage 1 discovery, no rankings or product attribution."""
+from report_period import ACTIVE as PERIOD_SPEC
+from revenue_period import period_matches
 from pipeline_paths import CODE_DIR as HERE, DART_XML as ROOT, RESULTS as BASE, CANDIDATES as OUT
 from collections import Counter, defaultdict
 from hashlib import sha256
@@ -40,7 +42,6 @@ SUB = re.compile(r'^(?:총|소|합|연결|단순|부문|보고부문|영업부�
 SEG = re.compile('사업부|영업부문|보고부문|사업구분|사업별|부문별|SegmentsAxis|Of(?:Business|Operating|Reportable)Segments?Member')
 OTHER = re.compile('Geograph|Customer.*Axis|TimingOfTransfer|ProductsAndServicesAxis|PerformanceObligation|CounterpartiesAxis|지역별|국가별|고객별|판매경로별|품목별|수익인식시점')
 SALE = re.compile('매출|수익|판매실적|Revenue|Sales|Turnover|Income|외부고객')
-BAD_DATE = re.compile('전년|전기말|전분기|전반기|202[0-5][년./]|3개월|직전분기')
 LABEL_SKIP = re.compile(r'^(?:구분|당기|당분기|금액|누적|3개월|매출액?|수익|영업수익|부문|사업부문|영업부문|보고부문|비중|비율|합산전|제\d+기.*|20\d\d.*|[\d.,()%\-]+)$')
 TABLES = re.compile(r'<TABLE(?=[\s>])[^>]*>.*?</TABLE>',re.S)
 UNITS = re.compile(r'단\s*위\s*[:：]?\s*(백만원|천원|억원|원)')
@@ -145,6 +146,8 @@ def inspect(t, st, counts):
         if gap is None and not (SALE.search(context+hint) and SEG.search(context+axis+hint)):
             return
         status = '미검산' if gap is None else '표시단위 이내' if abs(gap)<=limit else '1% 미만'
+        if any(not period_matches(t,g,r['cell'],PERIOD_SPEC) for r in rows):
+            return
         key = (source,axis.split('_',1)[-1],tuple(sorted((r['cell'],r['won'],r['name']) for r in rows)))
         kind = classify(axis,context,rows,hint+' '.join(r['member'] for r in rows))
         if key in result and basis:
@@ -158,7 +161,7 @@ def inspect(t, st, counts):
                     adj=bool(ADJ.search(name+member)),raw=t.cells[k])
     for k,meta in t.meta.items():
         ctx=meta.get('ACONTEXT','')
-        if ctx and not ctx.startswith('CFY2026dTQA_'):
+        if ctx and not ctx.startswith((PERIOD_SPEC.context + '_')):
             continue
         try:
             value=won(t,k,t.unit)
@@ -201,7 +204,7 @@ def inspect(t, st, counts):
             leaves=[r for r in rows if not SUB.search(r['name'])]
             if len(leaves)!=len(rows):
                 emit('XBRL','소계 제외',leaves,axis,code,fixed=fixed)
-    if st.get('TQA') and target>0 and 'CFY2026dTQA_' in t.raw:
+    if st.get('TQA') and target>0 and (PERIOD_SPEC.context + '_') in t.raw:
         for _,_,group,_ in alternate_segments(g,st):
             rows=[]
             coords=[pos(f['cell']) for f in group['parts']+group['adjustments']]
@@ -232,7 +235,7 @@ def inspect(t, st, counts):
         first=values[0]
         header=''.join(g.val(g.at(i,index) if vertical else g.at(index,i))
                        for i in range(1,first[2 if vertical else 3]))
-        if BAD_DATE.search(header) or re.search('비중|비율|증감률|수량|단가',header):
+        if re.search('비중|비율|증감률|수량|단가',header):
             continue
         rows=[]
         span=label_span(((v[2],v[3]) for v in values),vertical)

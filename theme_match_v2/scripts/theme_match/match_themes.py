@@ -15,14 +15,13 @@ from datetime import datetime
 from pathlib import Path
 
 from llm import Budget, BudgetExceeded, CallFailed, call_json
-from team_db import connect
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTS_DIR = ROOT / "01_data/processed/theme_eval/report_parts"
 OUT_DIR = ROOT / "01_data/processed/theme_eval/runs"
 SMALL_SHARE = 0.01  # 회사 매출에서 이 비율보다 작은 사업부는 AI 없이 '기타'
 ETC = "기타"
-THEMES = {t["name"]: t["desc"] for t in json.loads(Path(__file__).with_name("themes27.json").read_text(encoding="utf-8"))["themes"]}
+THEMES = {t["name"]: t["desc"] for t in json.loads(Path(__file__).with_name("themes31.json").read_text(encoding="utf-8"))["themes"]}
 
 RULES = f"""이 사업부가 무엇을 팔아 매출을 내는지로 테마를 정한다.
 여러 물건을 팔면 중심이 되는 물건의 테마 하나를 고른다.
@@ -31,7 +30,7 @@ theme은 메인 테마다. 주된 사업만으로 분류가 명확하면 sub_the
 각 서브테마에 근거 문장 번호와 이유를 따로 적는다. 메인과 중복하거나 기타를 서브로 쓰지 않는다.
 근거 부족, 기타 또는 개발 계획만 있는 경우 sub_themes는 빈 배열이다. 서브테마로 매출을 나누지 않는다.
 특정 산업에 쓰려고 만든 부품·소재·장비는 그 산업의 테마로 본다. 여러 산업에 두루 쓰이면 제품 자체의 테마로 본다.
-사다 파는 사업은 파는 물건의 테마로 본다. 백화점·마트·편의점·면세점처럼 여러 물건을 파는 곳은 기타소비재로 본다.
+사다 파는 사업은 파는 물건의 테마로 본다. 백화점·마트·편의점·면세점처럼 여러 물건을 파는 곳은 소비재/유통로 본다.
 지금 매출이 나온다는 문장만 근거로 쓴다. 추진·개발·계획 중이라는 문장은 근거가 아니다.
 근거는 보고서 글의 문장 하나를 번호로 답한다. 원문에 없는 지식으로 판단하지 않는다.
 무엇을 파는지 알 수 없으면 '{ETC}'를 고르고 근거는 0으로 둔다."""
@@ -61,6 +60,7 @@ def split_sentences(parts):
 
 def company_segments(codes):
     """(회사, 기간) → 사업부 목록 [id, 이름, 매출, 회사 매출]."""
+    from team_db import connect
     out = defaultdict(list)
     with connect() as c:
         rows = c.execute("""select f.company_code, f.period, s.id, s.segment_name, s.segment_revenue, f.revenue
@@ -71,8 +71,9 @@ def company_segments(codes):
     return out
 
 
-def make_prompt(parts, sentences, all_segs, targets):
-    seg_list = "\n".join(f"- {n} (매출 {r:,}원)" if r is not None else f"- {n}" for _, n, r, _ in all_segs)
+def make_prompt(parts, sentences, all_segs, targets, currency="KRW"):
+    unit = "원" if currency == "KRW" else " " + currency
+    seg_list = "\n".join(f"- {n} (매출 {r:,}{unit})" if r is not None else f"- {n}" for _, n, r, _ in all_segs)
     tgt = "\n".join(f"- segment_id={t['segment_id']}: {t['segment_name']}" for t in targets)
     text = "\n\n".join(f"[{k}]\n" + ("\n".join(f"[{i}] {s}" for i, (p, s) in enumerate(sentences, 1) if p == k) or "없음") for k in parts)
     return (f"회사: {targets[0]['company_name']}\n회사의 사업부 목록:\n{seg_list}\n\n테마를 고를 사업부:\n{tgt}\n\n보고서 글:\n{text}\n\n"
@@ -108,10 +109,60 @@ def secondary(ans, sentences):
     return out
 
 
+def is_other_label(name):
+    # Match an explicit catch-all label, not e.g. 기타금융업 or 기타장비.
+    return any(re.fullmatch(r'기타(?:사업부문|사업부|사업|부문|부|매출액?|제품|상품|서비스|수익|부문매출)?',
+                            re.sub(r'\s+', '', part)) for part in name.split('/'))
+
+
 def is_small(t, seglist):
     """매출 비율이 SMALL_SHARE 미만인지. 분모는 etf_purity.py와 같이 회사 매출과 사업부 매출 합 중 큰 값."""
     total = max(sum(v or 0 for _, _, v, _ in seglist), seglist[0][3] or 0)
     return total > 0 and float(t["segment_revenue"] or 0) < total * SMALL_SHARE
+
+
+def resolve_answers(targets, reply, sentences):
+    """Share main theme, evidence checks and fallback between CSV and pipeline JSON."""
+    found = {s["segment_id"]: s for s in reply["segments"]}
+    for target in targets:
+        ans = found.get(target["segment_id"])
+        if not ans or "theme" not in ans:
+            yield target, dict(theme=ETC, relation="unknown", verdict="실패",
+                               reason="AI 답에 사업부가 없음", evidence=None, subs=[])
+            continue
+        verdict = check(ans, sentences)
+        direct = verdict == "통과" and ans["evidence"] > 0
+        yield target, dict(theme=ans["theme"], relation="direct" if direct else "unknown",
+                           verdict=verdict, reason=ans["reason"],
+                           evidence=sentences[ans["evidence"] - 1] if direct else None,
+                           subs=secondary(ans, sentences))
+
+
+def match_frozen(company, parts, ask):
+    """Match a complete, weighted DART company without CSV, DB or report caches."""
+    rows = company["items"]
+    sentences = split_sentences(parts)
+    targets, results = [], {}
+    for row in rows:
+        sid = row["segment_id"]
+        if row["kind"] == "unallocated":
+            results[sid] = dict(theme=None, status="unallocated", reason="미분류 잔여")
+        elif is_other_label(row["segment_name"]) or (row["kind"] == "parent" and row["weight"] < SMALL_SHARE):
+            reason = "공시 항목명 기준 기타 고정" if is_other_label(row["segment_name"]) else "전사 비중 1% 미만"
+            results[sid] = dict(theme=ETC, status="fixed", reason=reason)
+        else:
+            targets.append(dict(row, company_name=company["company"]))
+    if targets:
+        segs = [(r["segment_id"], r["segment_name"], r["segment_revenue"], company["total"])
+                for r in rows if r["kind"] != "unallocated"]
+        reply = {"segments": []}
+        if sentences:
+            prompt = make_prompt(parts, sentences, segs, targets, company["currency"])
+            reply = ask(prompt)
+        for target, item in resolve_answers(targets, reply, sentences):
+            status = "matched" if item["relation"] == "direct" else "unknown"
+            results[target["segment_id"]] = dict(item, status=status)
+    return [dict(row, **results[row["segment_id"]]) for row in rows]
 
 
 def run(sample, model, limit, dry):
@@ -122,7 +173,7 @@ def run(sample, model, limit, dry):
         by_co[(r["company_code"], r["period"])].append(r)
     segs = company_segments({c for c, _ in by_co})
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    version = f"agent2-theme27-sub2-{model}"
+    version = f"agent2-theme{len(THEMES)}-sub2-{model}"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_csv = OUT_DIR / f"{stamp}_{model}_{Path(sample).stem}_{len(rows)}.csv"
     log_f = open(out_csv.with_suffix(".jsonl"), "w", encoding="utf-8")
@@ -156,6 +207,9 @@ def run(sample, model, limit, dry):
                 continue
             targets = [dict(t, segment_name=allowed[t["segment_id"]][1],
                             segment_revenue=allowed[t["segment_id"]][2]) for t in targets]
+            fixed = [t for t in targets if is_other_label(t['segment_name'])]
+            results += [result(t, ETC, "direct", "공시 항목명 기준 기타 고정", "", "통과", version, rno) for t in fixed]
+            targets = [t for t in targets if t not in fixed]
             small = [t for t in targets if is_small(t, seglist)]
             results += [result(t, ETC, "direct", "회사 매출의 1% 미만이라 판단하지 않고 기타로 둠", "", "통과", version, rno) for t in small]
             targets = [t for t in targets if t not in small]
@@ -170,16 +224,10 @@ def run(sample, model, limit, dry):
             except CallFailed as e:
                 results += [failed(t, str(e), version, rno) for t in targets]
                 continue
-            found = {s["segment_id"]: s for s in reply["segments"]}
-            for t in targets:
-                ans = found.get(t["segment_id"])
-                if not ans:
-                    results.append(failed(t, "AI 답에 사업부가 없음", version, rno))
-                    continue
-                verdict = check(ans, sentences)
-                found_evidence = verdict == "통과" and ans["evidence"] > 0
-                evidence = "\n".join(sentences[ans["evidence"] - 1]) if found_evidence else ""
-                results.append(result(t, ans["theme"], "direct" if found_evidence else "unknown", ans["reason"], evidence, verdict, version, rno, secondary(ans, sentences)))
+            for target, item in resolve_answers(targets, reply, sentences):
+                evidence = "\n".join(item["evidence"] or ())
+                results.append(result(target, item["theme"], item["relation"], item["reason"],
+                                      evidence, item["verdict"], version, rno, item["subs"]))
     except BudgetExceeded as e:
         print(f"멈춤: {e}")
         log({"stop": str(e)})

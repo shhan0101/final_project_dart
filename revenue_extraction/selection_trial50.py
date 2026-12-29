@@ -1,5 +1,5 @@
 """DART-only 50-filing trial. Offline by default, bounded review and exploration."""
-from pipeline_paths import EXPERIMENTS, PROJECT_ROOT, RESULTS, CODE_DIR as HERE, CANDIDATES as BASE, DART_XML
+from pipeline_paths import DART_ARCHIVE, EXPERIMENTS, PROJECT_ROOT, RESULTS, CODE_DIR as HERE, CANDIDATES as BASE, DART_XML
 import argparse, json, re, sys, os
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -7,6 +7,12 @@ from pathlib import Path
 
 
 LIVE=__name__=='__main__' and '--live' in sys.argv
+
+def fresh_prompt(prompt):
+    if any(a.startswith('--from30=') for a in sys.argv):
+        from uuid import uuid4
+        return 'Request ID: '+uuid4().hex+'\n'+prompt
+    return prompt
 
 def pipeline_api_key():
     """Select credentials for this run only. Never serialize the key."""
@@ -32,6 +38,8 @@ def guard(event,args):
     p=Path(os.path.abspath(args[0]))
     if p in _METASCHEMAS and args[1]=='r' and p.resolve()==p:
         return
+    if p == DART_ARCHIVE/'xml_index.csv' and args[1]=='r' and p.resolve()==p:
+        return
     if p.is_relative_to(BASE):
         return
     if not LIVE and '--replay' in sys.argv and p==EXPERIMENTS/'stage1_replay.json':
@@ -44,9 +52,9 @@ def guard(event,args):
 if __name__=='__main__':
     sys.addaudithook(guard)
 
-from choose_filing_table import ROOT, payload, PROMPT, live_run, routing, ask, save, FORBIDDEN, SCALES
 
 def sample(rows):
+    from choose_filing_table import FORBIDDEN, SCALES
     groups={}
     for r in rows:
         if not (r['statement'].get('TQA') or 0)>0:
@@ -65,6 +73,7 @@ def sample(rows):
                 yield r,level
 
 def prepare(job):
+    from choose_filing_table import ROOT, payload
     r,level=job
     raw=(ROOT/r['code']/(r['receipt']+'.xml')).read_bytes()
     if sha256(raw).hexdigest()!=r['sha']:
@@ -89,6 +98,7 @@ def paired_jobs(rows):
         yield r,old['level']
 
 def main():
+    from choose_filing_table import ROOT, PROMPT, live_run, routing, ask, save
     ap=argparse.ArgumentParser()
     ap.add_argument('key')
     ap.add_argument('--live',action='store_true')

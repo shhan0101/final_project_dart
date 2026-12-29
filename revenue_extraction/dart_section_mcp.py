@@ -2,19 +2,15 @@
 import argparse
 from functools import cached_property
 from hashlib import sha256
-from html import unescape
 import re
 
+from dart_text import clean
 from pipeline_paths import DART_XML
 
 TOOL = "get_business_sections_34"
 DESCRIPTION = "3절 원재료 및 생산설비와 4절 매출 및 수주상황의 본문을 한 번에 조회한다."
 SECTIONS = ((3, "원재료및생산설비"), (4, "매출및수주상황"))
 TITLE = re.compile(r"<TITLE\b[^>]*>(.*?)</TITLE>", re.S)
-
-
-def clean(text):
-    return " ".join(unescape(re.sub(r"<[^>]*>", " ", text)).split())
 
 
 def section_text(xml, number, title):

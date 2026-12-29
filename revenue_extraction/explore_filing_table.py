@@ -1,8 +1,10 @@
 """Read-only, bounded agent exploration inside one verified DART XML document."""
 import bisect
+from report_period import ACTIVE as PERIOD_SPEC
 import re
 
-from all_table_candidates import TABLES, NUM, SALE, ADJ, SUB, BAD_DATE, Table, clean, flat, table_unit, SCALES
+from all_table_candidates import TABLES, NUM, SALE, ADJ, SUB, Table, clean, flat, table_unit, SCALES
+from revenue_period import period_matches
 from extract_selected import Grid
 from verify_selected import won, pos, checked_output
 from revenue_text_search import source, find_tables
@@ -57,13 +59,13 @@ def catalog(xml, marks, scope, hits=()):
 def current(t,grid,k,scope):
     y,x=pos(k)
     ctx=t.meta[k].get('ACONTEXT','')
-    if ctx and (not ctx.startswith('CFY2026dTQA_') or
-                ('SeparateMember' if scope=='연결' else 'ConsolidatedMember') in ctx):
+    if not period_matches(t,grid,k,PERIOD_SPEC) or (
+            'SeparateMember' if scope=='연결' else 'ConsolidatedMember') in ctx:
         raise ValueError('기간 또는 범위 불일치')
     head=''.join(grid.val(z) for z in grid.head(y,x))
-    if BAD_DATE.search(head) or re.search(r'반기|1분기|2분기|비중|비율|영업이익|순이익',head):
+    if re.search(r'비중|비율|영업이익|순이익',head):
         raise ValueError('누적 매출 열 아님')
-    if not ctx and not re.search(r'누적|당분기|3분기|2026',head+flat(t.pre[-100:])+flat(t.text[:80])):
+    if not ctx and not re.search(r'누적|당분기|'+PERIOD_SPEC.header,head+flat(t.pre[-100:])+flat(t.text[:80])):
         raise ValueError('당기 확인 불가')
     return won(t,k,t.unit)
 

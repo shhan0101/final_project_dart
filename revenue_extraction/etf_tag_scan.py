@@ -1,4 +1,5 @@
 """Run from revenue_extraction. Offline, no benchmark or model inputs."""
+from report_period import ACTIVE as PERIOD_SPEC
 from pipeline_paths import RESULTS, DART_ARCHIVE
 import csv, json, re, sys, os, hashlib
 from pathlib import Path
@@ -20,7 +21,7 @@ from table_search50 import Table,clean,flat,SCALES,reporting_unit,currency_of
 from extract_selected import Grid
 from verify_selected import pos,won
 TABLES=re.compile(r'<TABLE(?=[\s>])[^>]*>.*?</TABLE>',re.S)
-PERIOD='CFY2026dTQA'
+PERIOD=PERIOD_SPEC.context
 def sha(b):return hashlib.sha256(b).hexdigest()
 def read(p):
     with p.open(encoding='utf-8-sig') as f:return list(csv.DictReader(f))
@@ -39,7 +40,7 @@ def jobs():
     return jobs
 
 def scan(a):
-    if a['kind']!='분기':return a
+    if a['kind']!=PERIOD_SPEC.kind:return a
     b=(ROOT/'main'/a['stock']/(a['receipt']+'.xml')).read_bytes()
     a['sha']=sha(b)
     s=b.decode('utf-8-sig')
@@ -52,7 +53,10 @@ def scan(a):
     for i,m in enumerate(TABLES.finditer(s),1):
         raw=m[0]
         sec=next((sec for off,sec in reversed(sections) if off<=m.start()),'')
-        stmt=sec in ('2','4') and '누적' in raw and '3개월' in raw
+        financial_statement=a.get('finance') and re.search(
+            r'ACODE="ifrs-full_(?:InterestRevenueExpense|FeeAndCommissionIncomeExpense|InsuranceServiceResult|ProfitLossFromOperatingActivities)"',raw)
+        stmt=sec in ('2','4') and (bool(financial_statement) or ('누적' in raw and '3개월' in raw) or
+            (PERIOD_SPEC.kind == '사업' and 'ACODE="ifrs-full_Revenue"' in raw and '매출원가' in raw))
         if PERIOD not in raw or (not stmt and not re.search(r'ACODE="[^"]*(?:Revenue|Turnover|Sales|OperatingIncome)',raw,re.I)):continue
         pre=clean(s[max(0,m.start()-1400):m.start()])[-330:]
         t=Table(i,raw,'',pre,'')
