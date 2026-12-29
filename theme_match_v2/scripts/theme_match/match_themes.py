@@ -2,7 +2,7 @@
 
 회사마다 AI를 한 번 불러 사업부별 테마와 근거 문장 번호를 받고, 번호에 맞는 원문은 코드가 넣는다.
 
-입력: 사업부 CSV, report_parts/*.json, 팀 DB의 매출 비중(financial.revenue_weights)
+입력: 사업부 CSV, report_parts/*.json, 팀 DB의 매출(financial.segment_revenues)
 출력: 01_data/processed/theme_eval/runs/ 결과 CSV와 호출 기록 jsonl
 사용: python scripts/theme_match/match_themes.py <사업부 CSV> --model gpt-6-luna [--limit 5] [--dry-run]
 """
@@ -82,17 +82,18 @@ def split_sentences(parts):
     return [(k, s) for k, v in parts.items() if v for line in v.split("\n") for s in re.split(r"(?<=다\.)\s+", line) if s]
 
 
-def company_segments(codes):
+def company_segments(codes, run_id):
     """(회사, 기간) → 사업부 목록 [id, 이름, 매출 비중, 접수번호, 매출 금액(원)]. 상위 사업부가 따로 있으면 이름은 "상위 > 항목".
-    세부 항목으로 나눈 사업부는 DB에 상위 금액만 있으므로 금액을 비운다."""
+    매출 추출 실행(run_id) 하나만 읽는다. 원화가 아닌 금액은 비운다."""
+    if not run_id:
+        raise SystemExit("멈춤: 사업부 CSV에 run_id가 없음")
     out = defaultdict(list)
     with connect() as c:
-        rows = c.execute("""select w.company_code, w.period, w.id::text,
-                case when w.parent_name <> w.item_name then w.parent_name || ' > ' || w.item_name else w.item_name end,
-                w.revenue_ratio, w.receipt_no,
-                case when w.item_name = s.item_name and count(*) over (partition by w.segment_revenue_id) = 1 then s.revenue_krw end
-            from financial.revenue_weights w left join financial.segment_revenues s on s.id = w.segment_revenue_id
-            where w.company_code = any(%s) order by w.revenue_ratio desc, w.id""", (list(codes),)).fetchall()
+        rows = c.execute("""select s.company_code, e.period, s.segment_id,
+                case when s.parent_name <> s.item_name then s.parent_name || ' > ' || s.item_name else s.item_name end,
+                s.revenue_ratio, s.receipt_no, case when s.currency = 'KRW' then s.revenue end
+            from financial.segment_revenues s join financial.extraction_runs e using (run_id)
+            where s.run_id = %s and s.company_code = any(%s) order by s.revenue_ratio desc, s.segment_id""", (run_id, list(codes))).fetchall()
     for code, period, *seg in rows:
         out[(code, period)].append(seg)
     return out
@@ -144,7 +145,10 @@ def run(sample, model, limit, dry):
     by_co = defaultdict(list)
     for r in rows:
         by_co[(r["company_code"], r["period"])].append(r)
-    segs = company_segments({c for c, _ in by_co})
+    run_ids = {r.get("run_id") for r in rows}
+    if len(run_ids) > 1:
+        raise SystemExit("멈춤: 사업부 CSV에 run_id가 여러 개 있음")
+    segs = company_segments({c for c, _ in by_co}, run_ids.pop())
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     version = f"agent2-theme31-def-sub2-won-{model}"
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -221,8 +225,8 @@ def run(sample, model, limit, dry):
     except BudgetExceeded as e:
         print(f"멈춤: {e}")
         log({"stop": str(e)})
-        done = {r["segment_id"] for r in results}
-        results += [failed(t, f"한도로 멈춤({e})", version) for t in rows if t["segment_id"] not in done]
+        done = {(r["company_code"], r["segment_id"]) for r in results}
+        results += [failed(t, f"한도로 멈춤({e})", version) for t in rows if (t["company_code"], t["segment_id"]) not in done]
     finally:
         save()
         csv_f.close()
@@ -232,14 +236,14 @@ def run(sample, model, limit, dry):
         out_csv.unlink()
         out_csv.with_suffix(".jsonl").unlink()
         return
-    print(f"사업부 {len({r['segment_id'] for r in results})}/{len(rows)}개, 결과 {len(results)}줄, 호출 {budget.calls}번, 비용 ${budget.cost:.4f}")
+    print(f"사업부 {len({(r['company_code'], r['segment_id']) for r in results})}/{len(rows)}개, 결과 {len(results)}줄, 호출 {budget.calls}번, 비용 ${budget.cost:.4f}")
     print(f"결과: {out_csv}")
 
 
 def result(t, theme, rel, reason, evidence, verdict, version, rno, subs=()):
     """결과 CSV 한 줄."""
     return {
-        # segment_themes 표의 칸
+        "run_id": t.get("run_id", ""), "company_code": t.get("company_code", ""),
         "segment_id": t["segment_id"], "theme_name": theme, "relation": rel,
         "reason": reason if verdict == "통과" else f"{verdict}: {reason}",
         "evidence": f"DART {rno} {evidence}" if evidence else f"DART {rno}", "model_version": version,
