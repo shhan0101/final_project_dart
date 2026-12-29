@@ -1,7 +1,7 @@
 from datetime import date
 import unittest
 
-from .service import classify_items, series_for, theme_bases
+from .service import classify_items, metrics, series_for, theme_bases
 
 
 def item(code, theme, ratio):
@@ -33,6 +33,11 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(history["series"][0]["purity"], 37.5)
         self.assertEqual(history["series"][0]["unconfirmed"], 50)
         self.assertEqual(history["moves"][0]["delta_purity"], 2.5)
+
+    def test_basket_metrics_skip_missing_inputs(self):
+        row = dict(revenue=200, op=20, assets=300, debt=100)
+        self.assertEqual(metrics(row, 400), dict(om=.1, op=20, dr=.5, pbr=2))
+        self.assertEqual(metrics(dict(revenue=None, op=None, assets=100, debt=100), 400), {})
 
     def test_it_pair_only_for_broad_funds(self):
         tag = "IT/소프트웨어"

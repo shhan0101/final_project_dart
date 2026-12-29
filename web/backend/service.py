@@ -116,7 +116,21 @@ def series_for(points, theme, shares):
     return dict(series=series,moves=moves)
 
 
-def basket(day,period,prices,companies,shares):
+def metrics(row, cap):
+    """Basket detail ratios. Missing inputs stay absent."""
+    revenue,op,assets,debt = (row.get(k) for k in ('revenue','op','assets','debt'))
+    result = {}
+    if revenue and op is not None:
+        result['om'] = op/revenue
+    if op is not None:
+        result['op'] = op
+    if assets is not None and debt is not None and assets>debt:
+        result.update(dr=debt/(assets-debt), pbr=cap/(assets-debt))
+    return result
+
+
+def basket(day,period,prices,companies,shares,financials=()):
+    by_code = {r['code']:r for r in financials}
     stocks = {}
     for q in prices:
         c = q['code']
@@ -127,13 +141,18 @@ def basket(day,period,prices,companies,shares):
         stocks[c]=dict(n=companies[c].name,s=shares[c],p=q['price'],c=q['cap'],v=q['turnover'],
                        r1=change('prev1'),r3=change('prev3'),ry=change('first_price'),
                        fin=companies[c].segments[0].kind.startswith('finance_'))
+        if not stocks[c]['fin'] and c in by_code:
+            f = metrics(by_code[c],q['cap'])
+            if f:
+                stocks[c]['f'] = f
     dates = prices[0] if prices else {}
-    return Basket(date=dates.get('d',day),d1=dates.get('m1'),d3=dates.get('m3'),fin_period=period,
+    return Basket(date=dates.get('d',day),d1=dates.get('m1'),d3=dates.get('m3'),
+                  fin_period=financials[0]['period'] if financials else period,
                   themes=sorted({k for m in shares.values() for k in m}),co=stocks)
 
 
 class ExplorerService:
-    def __init__(self, days, run, funds, holdings, sales, prices):
+    def __init__(self, days, run, funds, holdings, sales, prices, financials=()):
         self.day = day = days[-1]
         self.period = period = run['period'] if run else None
         companies,shares,self.evidence,raw = classify_items(sales)
@@ -181,4 +200,4 @@ class ExplorerService:
         self.explorer=Explorer(day=day,period=period,model=run['model'] if run else '',
             version=str(run['run_id']) if run else '',funds=etfs,companies=companies,aliases=ALIASES)
         self.history=History(dates=days,etfs=history)
-        self.basket=basket(day,period,prices,companies,shares)
+        self.basket=basket(day,period,prices,companies,shares,financials)
