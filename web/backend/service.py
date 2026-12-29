@@ -11,6 +11,22 @@ ALIASES = {tag: group for group, tags in GROUPS.items()
            if group == "금융" or group.endswith("(기타)") for tag in tags}
 
 
+# Broad information technology benchmarks only. Keep the source ETF tag intact.
+IT_CODES = {"139260", "261060", "266370", "326240", "363580"}
+IT_PAIR = ("IT/소프트웨어", "IT/하드웨어")
+
+
+def theme_bases(code, tags):
+    bases = {}
+    for tag in (tags or "").split("|"):
+        tag = tag.strip()
+        if not tag:
+            continue
+        members = IT_PAIR if code in IT_CODES and tag in IT_PAIR else (tag,)
+        bases[tag] = members
+    return bases
+
+
 def rules(fund):
     fields = 'org universe pick weight cap n rebal base_date base_val reason_public doc level active_pick'.split()
     result = {k: fund.get(k) for k in fields}
@@ -70,7 +86,9 @@ def series_for(points, theme, shares):
         for h in positions:
             code, w = h['code'],float(h['weight'])
             dist = shares.get(code,{})
-            direct,partial = dist.get(theme,(0,0))
+            members = (theme,) if isinstance(theme, str) else theme
+            direct = sum(dist[t][0] for t in members if t in dist)
+            partial = sum(dist[t][1] for t in members if t in dist)
             unknown += max(0,1-sum(sum(pair) for pair in dist.values()))*w
             now[code]=(h['name'],w,w*direct,w*partial)
         d = sum(a[2] for a in now.values())
@@ -131,21 +149,25 @@ class ExplorerService:
                 continue
             points = sorted(by_fund[code].items())
             groups,history[code]=[],{}
-            for theme in dict.fromkeys(t.strip() for t in (f['themes'] or '').split('|') if t.strip()):
-                data = series_for(points,theme,shares)
+            bases = theme_bases(code, f['themes'])
+            for theme, members in bases.items():
+                data = series_for(points,members,shares)
+                count = counts[theme] if len(members)==1 else sum(
+                    any(t in dist for t in members) for dist in shares.values())
                 if not data['series'] or data['series'][-1]['date']!=day:
                     continue
                 history[code][theme] = data
                 pt = data['series'][-1]
-                groups.append(Group(group=theme,**{k:pt[k] for k in ('direct','partial','stock_pct','unconfirmed')},
+                groups.append(Group(group=theme,members=members,**{k:pt[k] for k in ('direct','partial','stock_pct','unconfirmed')},
                     other_theme=max(0,pt['stock_pct']-pt['direct']-pt['partial']-pt['unconfirmed']),
-                    na=f['eligibility']!='포함',thin=counts[theme]<25,tag_companies=counts[theme]))
+                    na=f['eligibility']!='포함',thin=count<25,tag_companies=count))
             etfs.append(Fund(code=code,name=f['name'],issuer=f['manager'],listed=f['listed'],
                 index=f['benchmark'],target=f['eligibility'],groups=groups,holdings=positions,rules=rules(f)))
             rows = [dict(h,sales=[{k:r[k] for k in ('item','parent','ratio','status','receipt','theme')}
                     for r in raw.get(h['code'],[])]) for h in positions]
             info = {k:f[k] for k in ('code','name','themes','manager','benchmark','mode','eligibility')}
-            info.update(estimate(f['themes'],rows))
+            info['calculation_themes'] = [' + '.join(m) for m in bases.values()]
+            info.update(estimate('|'.join(t for members in bases.values() for t in members),rows))
             if f['eligibility']!='포함':
                 info['purity']=None
                 for h in rows:

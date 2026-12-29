@@ -1,4 +1,4 @@
-import {load, loadEvidence} from './api.js';
+import {load, loadEvidence, displayTheme} from './api.js';
 import {brand} from './config.js';
 document.title = brand.join('') + ' · ETF 테마 순도 탐색기';
 const logo = document.querySelector('.logo');
@@ -26,6 +26,7 @@ const median = a => { if (!a.length) return 0; a = [...a].sort((x, y) => x - y);
 const THEME_C = ['#3f8ea0','#7bb3c0','#5b6f8f','#a3b4c9','#4f7f6f','#9cc1b4','#8a7aa8','#c3b5d6','#b08a5a','#dcc7a3'];
 
 /* ---------- 데이터 전처리 ---------- */
+const includedThemes = gs => gs.flatMap(g => g.members || [g.group]);
 const E = Object.create(null);            // code -> etf (+ 계산값)
 D.etfs.forEach(e => {
   const stock = e.groups[0] ? e.groups[0].stock_pct : e.hd.reduce((s, h) => s + h[2], 0);
@@ -92,7 +93,7 @@ function openEv(code, ctx) {
   let w = e ? e.hd.filter(h => h[0] === code).reduce((s, h) => s + h[2], 0) : null; if (!(w > 0)) w = null;  // 이 ETF에 없는 종목이면 비중·기여 계산을 숨김
   const den = c.segs.length > 0;
 
-  const decl = e ? new Set(e.groups.map(g => g.group)) : new Set();
+  const decl = e ? new Set(includedThemes(e.groups)) : new Set();
   let sel = 0;
   if (ctx.seg) { let best = 1e9; c.segs.forEach((x, i) => { if (x.n !== ctx.seg) return; const d = den && w != null ? Math.abs(x.ratio * w - ctx.pp) : 0; if (d < best) { best = d; sel = i; } }); }
   evState = {code, ctx, c, w, den, decl, sel};
@@ -172,7 +173,7 @@ function route(keep) {
   if (!keep) { window.scrollTo(0, 0); whyKey = null; }
   if (h.startsWith('etf/')) {
     const [code, sec, grp] = h.slice(4).split('/');
-    if (sec === 'history' && grp && !keep) { state.hg = decodeURIComponent(grp); state.hm = H.dates[H.dates.length - 1]; }
+    if (sec === 'history' && grp && !keep) { state.hg = displayTheme(decodeURIComponent(grp)); state.hm = H.dates[H.dates.length - 1]; }
     detailPage(code);
     if (sec === 'history' && !keep && $('#history')) window.scrollTo(0, $('#history').getBoundingClientRect().top + window.scrollY - (getComputedStyle($('header.top')).position === 'sticky' ? $('header.top').offsetHeight : 0) - 10);
   }
@@ -269,7 +270,7 @@ function home() {
       <td class="lgt"><span class="lgc">${lg(r.name, 30)}</span>${link(r.code)}<b>${esc(r.name)}</b></a>${r.composite ? ' <span class="pill" style="font-size:11px;padding:0 7px">복합</span>' : ''} ${modePill(r.code)}<small>${r.code} · ${esc(r.e.issuer || '')}</small></td>
       <td class="mh">${stackBar(r)}</td><td class="n">${no ? '<span class="note">분류 부족</span>' : '<b style="font-size:15px">' + f1(r.pv) + '%</b>'}</td>
       <td class="n" style="${r.unc > 30 ? 'color:var(--bad);font-weight:600' : ''}">${f1(r.unc)}%</td><td class="n mh">${r.n}</td></tr>`; }).join('')}</tbody></table>
-    <p class="note">순도는 테마에 직접 연관된 매출 기여 합계를 주식 편입 비중으로 나눈 값입니다. 미확인 매출은 분모에 포함합니다.</p>
+    <p class="note">종목별 합산 기준은 ETF 상세의 ‘순도 계산 테마’에서 확인할 수 있습니다. 순도는 해당 매출 기여 합계를 주식 편입 비중으로 나눈 값입니다. 미확인 매출은 분모에 포함합니다.</p>
   </div>`;
   $('#modeFilter').onchange = event => { const y = event.target.getBoundingClientRect().top;
     state.mode = event.target.value;
@@ -319,9 +320,10 @@ function detailPage(code) {
   $('#app').innerHTML = `
   <div class="crumb"><a href="#/">ETF 탐색기</a> / ${code}</div>
   <h1><span class="lgh">${lg(e.name, 38)}</span>${esc(e.name)} <small>${code}</small></h1>
-  <div class="meta"><span class="pill">${e.groups.length > 1 ? '복합 테마 · ' + e.groups.map(g => esc(g.group)).join(' + ') : '단일 테마'}</span>
+  <div class="meta"><span class="pill">${e.groups.length > 1 ? '복합 테마 · ' + e.groups.map(g => esc(g.group)).join(' + ') : e.groups[0]?.members?.length > 1 ? '테마 합산' : '단일 테마'}</span>
     <span>${esc(e.issuer || '')}</span><span>· ${esc(e.index || '')}</span><span>· ${e.listed} 상장</span><span>· ${e.n_hold}종목</span><span>· 기준일 ${D.base_date}</span> ${modePill(e.code)}</div>
 
+  <div class="lead">순도 계산 테마 · ${gs.map(g => esc(includedThemes([g]).join(" + "))).join(" / ") || "산출 제외"}</div>
   <div class="kpis">
     ${gs.map(g => { const s = g.stock_pct || 1, r = rankOf(code, g.group);
       if ((g.thin || g.unconfirmed >= g.stock_pct - 1e-8) && !(g.direct + g.partial)) return `<div class="kpi hl"><b style="color:var(--muted,#8a94a3)">–</b><span>${esc(g.group)} 순도 · 분류 데이터 부족</span><div class="rank">${esc(g.group)}로 분류된 매출이 거의 없어 순위를 매기지 않습니다</div></div>`;
@@ -354,7 +356,7 @@ const hasFinal = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00
 function mismatch(e, gs) {
   const lv = Object.entries(e.lines).filter(([t]) => t !== '기타').sort((a, b) => b[1].v - a[1].v);
   if (!lv.length) return '';
-  const top = lv[0], declared = gs.map(g => g.group);
+  const top = lv[0], declared = includedThemes(gs);
   if (declared.includes(top[0]) && top[1].v < LOW_TOP) {
     const t = esc(top[0]), v = `<b>${f1(top[1].v)}%에 그칩니다</b>`;
     return `<div class="callout info">${declared.length > 1 ? `표방 테마(${declared.map(esc).join(', ')}) 중 가장 큰 것은 ${t}${hasFinal(top[0]) ? '이지만' : '지만'}` : `${t}${hasFinal(top[0]) ? '이' : '가'} 가장 큰 테마이지만`}, ${v}.</div>`;
@@ -369,7 +371,7 @@ function mismatch(e, gs) {
 
 /* ② 테마(사업 라인) 표 */
 function renderLines(e, gs) {
-  const decl = new Set(gs.map(g => g.group));
+  const decl = new Set(includedThemes(gs));
   const ent = Object.entries(e.lines).sort((a, b) => b[1].v - a[1].v);
   const top = ent.slice(0, 10), rest = ent.slice(10);
   const topN = (L, n = 3) => Object.entries(L.hold).sort((a, b) => b[1] - a[1]).slice(0, n).map(([c]) => (e.hd.find(h => h[0] === c) || [])[1]).filter(Boolean);
@@ -487,7 +489,7 @@ const josaGa = n => { const c = String(n).trim().slice(-1).charCodeAt(0); return
 const josaRo = n => { const c = String(n).trim().slice(-1).charCodeAt(0), j = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; return j && j !== 8 ? '으로' : '로'; };
 const NWORD = {'IT/소프트웨어': '소프트웨어', '화학/철강': '철강', '게임/미디어': '게임', '바이오/헬스케어': '바이오'};   // 기사 검색용 단어(태그 이름은 그대로 둔다)
 function whyCard(e, gs, h, i) {
-  const decl = new Set(gs.map(g => g.group)), dn = [...decl].join('·') || '표방 테마', s = SEL[e.code];
+  const decl = new Set(includedThemes(gs)), dn = [...decl].join('·') || '표방 테마', s = SEL[e.code];
   const rk = i + 1, n = e.hd.length, w = h[2];
   const contrib = h[5].filter(t => decl.has(t[0])).reduce((a, t) => a + t[1] + ALPHA * t[2], 0);
   const tg = h[5].map(t => [t[0], t[1] + t[2] + t[3]]).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]);
@@ -518,7 +520,7 @@ function whyCard(e, gs, h, i) {
 /* ⑥ Top holdings */
 function renderHoldings(e, gs, focus) {
   if (whyKey && !whyKey.startsWith(e.code + '|')) whyKey = null;
-  const decl = new Set(gs.map(g => g.group)), mx = e.hd[0] ? e.hd[0][2] : 1;
+  const decl = new Set(includedThemes(gs)), mx = e.hd[0] ? e.hd[0][2] : 1;
   $('#holdings').innerHTML = `<h2>구성 종목</h2><p class="lead desc">종목별 편입 비중과, 그 회사 매출이 속한 테마. 표방 테마 기여가 큰 종목이 순도를 끌어올립니다.</p>
     <table class="fx"><colgroup><col style="width:66px"><col style="width:17%"><col style="width:8%"><col style="width:68px"><col><col style="width:84px"><col style="width:64px"><col style="width:62px"></colgroup><thead><tr><th></th><th>종목</th><th>비중</th><th class="n"></th><th>테마 태그</th><th class="n">표방 테마 기여 %p</th><th class="n">미확인 %p</th><th></th></tr></thead><tbody>
     ${e.hd.map((h, i) => { const contrib = h[5].filter(t => decl.has(t[0])).reduce((s, t) => s + t[1] + ALPHA * t[2], 0);
@@ -549,7 +551,7 @@ function companyPage(code) {
   const top = hs[0].h, tags = top[5].map(t => [t[0], (t[1] + t[2] + t[3]) / top[2] * 100, t[1] / top[2] * 100, t[2] / top[2] * 100]).filter(t => t[1] > 0.05).sort((a, b) => b[1] - a[1]);
   const unk = top[4] === 1;
   const lead = tags[0];
-  const rowsE = hs.map(({e, h}) => { const gs = e.groups.filter(g => !g.na), decl = new Set(gs.map(g => g.group));
+  const rowsE = hs.map(({e, h}) => { const gs = e.groups.filter(g => !g.na), decl = new Set(includedThemes(gs));
     const mine = h[5].filter(t => decl.has(t[0])).reduce((s, t) => s + t[1] + ALPHA * t[2], 0);
     const g = gs.length === 1 ? gs[0] : null, pur = g ? gpur(g) : null;   // 복합 ETF는 그룹별 계산이라 비율을 내지 않음
     const miss = gs.length > 0 && gs.every(noData);   // ETF 의 순도를 하나도 모르면 기여도 '–'
@@ -742,7 +744,7 @@ function renderRules(e, gs) {
   }
   gs.filter(g => !noData(g)).forEach(g => {
     const low = [];
-    e.hd.forEach(h => { if (h[4] !== 0) return; const d = h[5].filter(t => t[0] === g.group).reduce((q, t) => q + t[1] + ALPHA * t[2], 0); const sh = d / h[2]; if (sh < 0.5) low.push([h[1], h[2], sh]); });
+    e.hd.forEach(h => { if (h[4] !== 0) return; const d = h[5].filter(t => includedThemes([g]).includes(t[0])).reduce((q, t) => q + t[1] + ALPHA * t[2], 0); const sh = d / h[2]; if (sh < 0.5) low.push([h[1], h[2], sh]); });
     const unk = e.hd.filter(h => h[4] !== 0).length, lw = low.reduce((q, x) => q + x[1], 0);
     items.push(`<span class="ck mid">–</span><b>참고: ${esc(g.group)} 매출 비중 50% 미만 종목</b> ${low.length}개 (편입 비중 합 ${f1(lw)}%)
       <div class="note" style="margin:2px 0 0">50%는 이 서비스가 정한 참고 기준이며 ETF의 선정 규칙이 아닙니다. 규칙 위반 여부와는 관계없습니다.</div>${low.length ? `<div class="note" style="margin:2px 0 0">해당 종목: ${low.sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${esc(x[0])} ${f0(x[2] * 100)}%`).join(', ')}${low.length > 3 ? ' 외 ' + (low.length - 3) : ''}</div>` : ''}${unk ? `<div class="note" style="margin:2px 0 0">매출 데이터 없는 ${unk}종목은 제외하고 계산했습니다.</div>` : ''}`);
@@ -848,7 +850,7 @@ const BK_MIN = 0.10, BK_TOP = 10, BK_MINN = 5, BK_CAPW = 0.20, BK_CAP = 1500e8, 
 const BK_MODES = [['purity', '순도 중심', '순도 80% · 시가총액 20% 비례'], ['cap', '시가총액 비례', '시가총액에 비례'], ['eq', '동일 비중', '모든 종목에 같은 금액']];
 let BKS = (() => {
   const def = {theme: BSK.themes.includes('로봇') ? '로봇' : BSK.themes[0], budget: 10000000, mode: 'purity'};
-  try { const o = JSON.parse(localStorage.getItem('basketState')); if (o) return {theme: BSK.themes.includes(o.theme) ? o.theme : def.theme, budget: o.budget >= 100000 ? o.budget : def.budget, mode: BK_MODES.some(m => m[0] === o.mode) ? o.mode : def.mode}; } catch (e) {}
+  try { const o = JSON.parse(localStorage.getItem('basketState')); if (o) return {theme: BSK.themes.includes(displayTheme(o.theme)) ? displayTheme(o.theme) : def.theme, budget: o.budget >= 100000 ? o.budget : def.budget, mode: BK_MODES.some(m => m[0] === o.mode) ? o.mode : def.mode}; } catch (e) {}
   return def;
 })();
 const BKE = {key: '', sh: {}, rm: new Set(), add: [], open: new Set()};   // 이용자가 직접 고친 값(조건이 바뀌면 처음 계산값으로)
@@ -981,7 +983,7 @@ function methodPage() {
   $('#app').innerHTML = `<div class="crumb"><a href="#/">ETF 탐색기</a> / 방법론</div><h1>방법론</h1>
   <div class="card"><h2>순도 계산식</h2>
     <p>테마 순도 = Σ(편입 비중 × 해당 테마 매출 비중) ÷ 전체 주식 편입 비중 × 100</p>
-    <p>복합 ETF는 표방 테마별로 계산합니다. 공시 매출 비중 합계가 100%인 종목에서 V3 분류를 통과한 직접 연관 매출만 반영합니다. 기타와 미확인 매출은 분모에 남습니다.</p>
+    <p>‘+’로 표시된 테마는 해당 ETF에서 두 매출 비중을 합산합니다. 정보기술 종합 ETF 5종은 IT/소프트웨어와 IT/하드웨어를 합산하고 반도체·게임·AI는 제외합니다. 복합 ETF의 별도 순도는 각각 계산합니다. 공시 매출 비중 합계가 100%인 종목에서 V3 분류를 통과한 직접 연관 매출만 반영합니다. 기타와 미확인 매출은 분모에 남습니다.</p>
     <p>31개 매출 테마 중 은행·증권·보험·기타금융은 금융으로 묶습니다. 화면의 ETF 테마 그룹과 공시 근거의 원래 분류는 다를 수 있습니다.</p></div>
     <div class="card"><h2>데이터와 한계</h2>
     <p>편입 기준일 ${esc(D.base_date)} · 매출 기준 ${esc(D.source_period)} · 분류 모델 ${esc(D.model)}</p>

@@ -2,7 +2,7 @@
 
 2026년 9월 누적 공시에서 전사매출과 사업부 매출을 검산하고, 제품·서비스 구성을 ETF 테마 분석용 비중으로 정리한다. **신규 ETF 대상 분기에는 765개사, 과거 세 차례의 배치에는 708개사**가 포함됐다. [실행 결과와 비용](docs/results.md)에서 분모별 차이를 확인할 수 있다.
 
-[문서 목차](docs/README.md) · [실행 흐름](docs/pipeline.md) · [검산 기준](docs/validation.md) · [한계와 개선사항](docs/limitations.md)
+[팀원용 웹 실행 방법](#팀원용-웹-실행-방법) · [문서 목차](docs/README.md) · [실행 흐름](docs/pipeline.md) · [검산 기준](docs/validation.md) · [한계와 개선사항](docs/limitations.md)
 
 ## 운영 구조
 
@@ -10,9 +10,73 @@
 
 [선정 근거와 33개사 발표 자료](docs/pipeline_decision.md) · [멀티에이전트 실험 보관소](experiments/multi_agent/README.md)
 
-## 처음 실행하기
+## 팀원용 웹 실행 방법
 
-Windows PowerShell에서 `run.cmd`가 있는 저장소 루트를 작업 폴더로 사용한다. 아래 예시는 Python 3.12와 [uv](https://docs.astral.sh/uv/getting-started/installation/) 기준이다. **웹 화면만 확인하려면 1~3단계만 진행한다.** 원본 공시와 DB 암호는 Git에 들어 있지 않다.
+Windows PowerShell에서 아래 3단계만 진행하면 ThemeLens를 열 수 있다. 웹은 공용 Supabase에 저장된 결과를 조회한다. **OpenAI·DART API 키, 공시 XML, Node.js는 필요 없다.** 프론트엔드와 백엔드는 한 번에 실행된다.
+
+### 1. 코드 받기와 웹 패키지 설치
+
+[Git](https://git-scm.com/downloads/win), [uv](https://docs.astral.sh/uv/getting-started/installation/)와 Python 3.12를 사용한다. 이미 저장소를 받았다면 복제 명령은 건너뛰고 `run_web.cmd`가 있는 폴더에서 시작한다.
+
+```powershell
+git clone https://github.com/shhan0101/final_project_dart.git
+cd final_project_dart
+```
+
+```powershell
+$py = ".\experiments\segments\.venv\Scripts\python.exe"
+if (-not (Test-Path $py)) {
+    uv venv --python 3.12 .\experiments\segments\.venv
+}
+uv pip install --python $py -r .\web\backend\requirements.txt
+```
+
+### 2. Supabase 연결 설정
+
+팀 DB 관리자에게 **읽기 전용 PostgreSQL 연결 문자열**을 받아 둔다. 아래 명령은 기존 `.env`가 있으면 그대로 열고, 없으면 예시 파일을 복사한다.
+
+```powershell
+if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
+notepad .\.env
+```
+
+저장소 루트의 `.env`에서 `SUPABASE_DB_URL` 한 줄만 채우고 저장한다. 아래는 형식 예시다.
+
+```dotenv
+SUPABASE_DB_URL=postgresql://USER:PASSWORD@HOST:PORT/postgres
+```
+
+- Supabase 프로젝트의 **Connect**에서 받은 사용자명, 호스트와 포트를 사용한다. 비밀번호를 직접 넣을 때 `@`, `#` 같은 예약 문자는 암호 부분만 URL 인코딩한다. 프로젝트 HTTPS 주소나 anon 키는 사용할 수 없다.
+- 실제 접속 정보는 로컬 `.env`에만 저장한다. `.env.example`, Git 커밋, 공유 로그에 비밀번호를 넣지 않는다.
+
+### 3. 서버 실행과 접속
+
+```powershell
+.\run_web.cmd
+```
+
+PowerShell에 `Uvicorn running`이 표시되면 창을 열어 둔 채 [ThemeLens 열기](http://127.0.0.1:8787/)를 누른다. 각자 서버를 실행한 PC에서 접속한다.
+
+- **종료**하려면 PowerShell에서 `Ctrl+C`를 누른다. 다음부터는 저장소 루트에서 `.\run_web.cmd`만 실행하면 된다.
+- **데이터 갱신**은 서버를 다시 시작하면 된다. 시작할 때 DB를 읽으며 빈 DB에 결과를 생성하지 않는다.
+- **연결 오류**가 나면 파일명이 `.env.txt`로 저장되지 않았는지와 DB 접속 정보를 확인한다. `permission denied`가 뜨면 아래 표의 조회 권한을 관리자에게 요청한다.
+
+| 스키마 | 웹 계정에 필요한 조회 대상 |
+|---|---|
+| `public` | `theme_etf`, `etf_holding`, `etf_classification`, `etf_selection_basis`, `stock_daily` |
+| `financial` | `extraction_runs`, `segment_revenues`, `segment_themes` |
+
+웹 조회만 필요하면 여기서 끝난다. 화면의 순도는 저장된 공시 매출 비중과 직접 연관 메인 테마를 사용한다. 서브테마는 합산하지 않는다.
+
+## 매출 추출과 테마 매칭을 실행할 때
+
+위 1단계의 가상환경에 추출 패키지를 추가로 설치한다.
+
+```powershell
+uv pip install --python .\experiments\segments\.venv\Scripts\python.exe -r .\revenue_extraction\requirements.txt
+```
+
+`--live` 실행에는 루트 `.env`에 [OpenAI API 키](https://platform.openai.com/api-keys)를 `OPENAI_API_KEY`로 설정한다. `--key2`를 쓸 때는 `OPENAI_API_KEY2`를 채운다. 유료 실행 전 설정된 모델 접근 권한을 확인한다.
 
 | 작업 | 필요한 로컬 파일 | 필요한 설정 |
 |---|---|---|
@@ -20,48 +84,6 @@ Windows PowerShell에서 `run.cmd`가 있는 저장소 루트를 작업 폴더�
 | ETF 추출 준비 | 본문 XML, 색인, 대상 목록, 고정 점검 CSV | 키 없이 가능 |
 | 매출 추출과 3차 통합 | 같은 입력 또는 33개사 고정 명단과 해당 XML | 루트 `.env`의 OpenAI 키 |
 | 별도 테마 매칭 V2 | 사업부 CSV, 공시 절 JSON | `theme_match_v2/.env` 사용 |
-
-### 1. 실행 환경 설치
-
-```powershell
-# 최초 1회만 생성한다. 기존 가상환경은 유지한다.
-if (-not (Test-Path .\experiments\segments\.venv\Scripts\python.exe)) {
-    uv venv --python 3.12 .\experiments\segments\.venv
-}
-$py = ".\experiments\segments\.venv\Scripts\python.exe"
-uv pip install --python $py -r .\web\backend\requirements.txt
-# 매출 추출도 실행할 때 추가 설치
-uv pip install --python $py -r .\revenue_extraction\requirements.txt
-```
-
-### 2. 환경 변수 입력
-
-```powershell
-if (-not (Test-Path .\.env)) { Copy-Item .\.env.example .\.env }
-notepad .\.env
-```
-
-파일 이름은 `.env`로 저장한다. `.env.txt`가 되지 않도록 확인한다. 아래 값은 형식 예시다. 필요한 줄만 실제 값으로 채우고 사용하지 않는 키는 비워 둔다.
-
-```dotenv
-SUPABASE_DB_URL=postgresql://USER:PASSWORD@HOST:PORT/postgres
-OPENAI_API_KEY=
-OPENAI_API_KEY2=
-```
-
-- `SUPABASE_DB_URL`에는 Supabase 프로젝트의 **Connect**에서 복사한 [PostgreSQL 연결 문자열](https://supabase.com/docs/guides/database/connecting-to-postgres)을 넣는다. 사용자명, 호스트와 포트는 복사한 값을 유지하고 암호 자리만 DB 비밀번호로 교체한다. 암호에 `@`나 `#` 같은 예약 문자가 있으면 암호 부분만 URL 인코딩한다. 프로젝트 HTTPS 주소나 anon 키는 사용할 수 없다.
-- `OPENAI_API_KEY`에는 [OpenAI API 키](https://platform.openai.com/api-keys)를 넣는다. `--live` 실행에 필요하다. `--key2`를 쓸 때는 `OPENAI_API_KEY2`를 채운다. 유료 실행 전 설정된 모델 접근 권한을 확인한다.
-- 실제 키는 로컬 `.env`에만 넣는다. `.env.example`, 프론트엔드 코드, 커밋이나 공유 로그에 비밀번호와 키를 넣지 않는다.
-
-### 3. 웹사이트 실행
-
-```powershell
-.\run_web.cmd
-```
-
-[ETF 탐색기 열기](http://127.0.0.1:8787/) · 종료는 `Ctrl+C`. 시작 시 Supabase의 데이터를 읽으므로 DB 갱신 후에는 서버를 재시작한다. 웹 계정은 `public.theme_etf`, `public.etf_holding`, `public.etf_classification`, `public.etf_selection_basis`, `financial.extraction_runs`, `financial.segment_revenues`, `financial.segment_themes`를 조회할 수 있어야 한다. 빈 DB에 실행하면 데이터가 자동으로 생성되지 않는다.
-
-ETF 태그는 DB 원본을 사용한다. 화면의 순도는 공시 매출 항목명과 사업부명으로 계산한 추정치다. 사업부 매칭기의 서브테마는 표시하거나 합산하지 않는다.
 
 ### 4. 공시 XML과 점검 파일 배치
 
