@@ -36,8 +36,17 @@ function position(h, company) {
   return [h.code,h.name,w,unknown,unknown > 0 ? 2 : 0,[...shares.values()],items,company.segs.length];
 }
 
+// Use the same display keys for rankings, history, and basket shares.
+export const displayTheme = name => name?.replace(/^(건설|기계|운송)\(기타\)$/, '$1');
+const displayKeys = map => Object.fromEntries(
+  Object.entries(map).map(([theme,value]) => [displayTheme(theme),value])
+);
+
 export async function load() {
   const [data,H,BSK] = await Promise.all(['explorer','history','basket'].map(get));
+  for (const code of Object.keys(H.etfs)) H.etfs[code] = displayKeys(H.etfs[code]);
+  BSK.themes = BSK.themes.map(displayTheme);
+  for (const stock of Object.values(BSK.co)) stock.s = displayKeys(stock.s);
   const cos = Object.create(null), SEL = Object.create(null);
   for (const c of Object.values(data.companies)) {
     cos[c.code] = {
@@ -45,12 +54,15 @@ export async function load() {
       rev:c.total, rcp:c.receipt, fin:c.segments[0]?.kind === 'finance_single',
       segs:c.segments.map(s => ({
         n:s.item, r:s.amount, ratio:s.ratio, c:s.cell, v:s.theme ? 'TABLE_CHECKED' : 'UNKNOWN',
-        t:s.theme, group:data.aliases[s.theme] || s.theme, l:s.relation, w:s.reason
+        t:s.theme, group:displayTheme(data.aliases[s.theme] || s.theme), l:s.relation, w:s.reason
       }))
     };
   }
   const etfs = data.funds.map(({holdings,rules,...fund}) => {
     SEL[fund.code] = rules;
+    fund.groups = fund.groups.map(g => ({
+      ...g, group:displayTheme(g.group), members:g.members?.map(displayTheme)
+    }));
     return {...fund, n_hold:holdings.length, hd:holdings.map(h => position(h,cos[h.code]))};
   });
   return {

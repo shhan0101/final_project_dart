@@ -1,7 +1,7 @@
 from datetime import date
 import unittest
 
-from .service import classify_items, series_for
+from .service import classify_items, series_for, theme_bases
 
 
 def item(code, theme, ratio):
@@ -33,3 +33,16 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(history["series"][0]["purity"], 37.5)
         self.assertEqual(history["series"][0]["unconfirmed"], 50)
         self.assertEqual(history["moves"][0]["delta_purity"], 2.5)
+
+    def test_it_pair_only_for_broad_funds(self):
+        tag = "IT/소프트웨어"
+        label = "IT/소프트웨어 + IT/하드웨어"
+        bases = theme_bases("266370", tag)
+        self.assertEqual(list(bases), [tag])
+        self.assertEqual(" + ".join(bases[tag]), label)
+        self.assertEqual(theme_bases("157490", tag), {tag: (tag,)})
+        shares = {"a": {tag: [.2, 0], "IT/하드웨어": [.3, 0], "게임": [.5, 0]}}
+        points = [(date(2026, 1, 1), [dict(code="a", name="A", weight=80)])]
+        result = series_for(points, bases[tag], shares)["series"][0]
+        self.assertEqual(result["purity"], 50)
+        self.assertEqual(result["unconfirmed"], 0)

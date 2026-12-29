@@ -38,6 +38,7 @@ class Holding(BaseModel):
 
 class Group(BaseModel):
     group: str
+    members: list[str]
     stock_pct: float
     direct: float
     partial: float
