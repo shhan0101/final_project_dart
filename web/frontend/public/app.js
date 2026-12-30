@@ -524,7 +524,7 @@ function whyCard(e, gs, h, i) {
   const tg = h[5].map(t => [t[0], t[1] + t[2] + t[3]]).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]);
   const sum = tg.reduce((a, t) => a + t[1], 0) || 1, nodata = h[4] === 1 || !tg.length;
   const pick = s && s.pick ? String(s.pick).replace(/\s+/g, ' ').trim() : '';
-  const how = s ? `${s.idx ? `<b>${esc(s.idx)}</b>를 따르는 ETF입니다. ` : ''}${pick ? `종목 선정: ${esc(pick.length > 110 ? pick.slice(0, 110) + '…' : pick)} ` : ''}<a class="wl" href="#" data-rules="1">위 선정 규칙 카드에서 전체 규칙 보기 →</a>` : '이 ETF의 선정 규칙 데이터가 아직 없습니다.';
+  const how = s ? `${s.idx ? `<b>${esc(s.idx)}</b>를 따르는 ETF입니다. ` : ''}${pick ? `종목 선정: ${esc(pick.length > 110 ? pick.slice(0, 110) + '…' : pick)} ` : ''}<a class="wl" href="#" data-rules="1">선정 규칙 전체 보기 ↑</a>` : '이 ETF의 선정 규칙 데이터가 아직 없습니다.';
   const pos = `이 종목의 비중은 <b>${f2(w)}%</b>로 ${n}개 종목 중 <b>${rk}번째</b>로 큽니다.${s && s.cap_pct && !s.cap_complex && w >= s.cap_pct - 0.01 ? ` 종목당 상한(${f0(s.cap_pct)}%)에 닿아 있습니다.` : ''}`;
   const col = t => decl.has(t) ? 'var(--direct)' : t === '기타' ? 'var(--unc)' : ['var(--other)', '#9aa7b8'][tg.findIndex(x => x[0] === t) % 2];
   const tagTxt = t => decl.has(t) ? `<span class="wg ok">${esc(t)} · 표방 테마</span>` : t === '기타' ? '<span class="wg u">분류 안 됨</span>' : `<span class="wg">${esc(t)} · ${esc(dn)} 아님</span>`;
@@ -542,7 +542,7 @@ function whyCard(e, gs, h, i) {
     <div class="ws">① 이 종목이 편입된 방식</div><div class="wt">${how}<br>${pos}</div>
     <div class="ws">② 이 회사의 매출 구성${EV.cos[h[0]] && EV.cos[h[0]].per ? ` (${esc(EV.cos[h[0]].per)} 기준)` : ''}</div>${seg}${res}
     ${bizHtml}<div class="ws">${biz ? '④' : '③'} 이 설명으로 알 수 없는 것</div><ul class="wnt"><li>이 종목이 선정 단계에서 어떤 점수·판단을 받았는지: 지수 제공사가 계산하며 공개되지 않았거나 이 서비스 DB에 없습니다.</li><li>매출에 잡히지 않는 사업 연결(지분 투자, 연구개발 등): 이 서비스는 공시 매출만 반영합니다.</li></ul>
-    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(kw)}" data-news="${esc(h[1] + ' ' + kw)}">'${esc(kw)}' 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러오며, 제목에 회사명이 있는 기사만 보여줍니다. 최신 기사는 최신순, 핵심어 기사는 ETF 이름에서 뽑은 말을 붙여 관련도순으로 찾습니다</span><div class="wnl" aria-live="polite"></div></div>
+    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(kw)}" data-news="${esc(h[1] + ' ' + kw)}">'${esc(kw)}' 관련 기사 ▸</button>` : ''}<span class="wnh">제목에 회사명이 있는 기사만 · 최신 기사는 최신순, 관련 기사는 ETF 이름의 핵심어를 더해 관련도순</span><div class="wnl" aria-live="polite"></div></div>
     ${EV.cos[h[0]] ? `<div class="wx"><a class="wbt" href="#" data-ev="${h[0]}" data-etf="${e.code}">공시 원문 · 부문별 분류 사유 보기 ▸</a></div>` : ''}</div>`;
 }
 
