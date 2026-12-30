@@ -491,9 +491,21 @@ const josaRo = n => { const c = String(n).trim().slice(-1).charCodeAt(0), j = c 
 const NWORD = {'IT/소프트웨어': '소프트웨어', '화학/철강': '철강', '게임/미디어': '게임', '바이오/헬스케어': '바이오'};
 // 기사 검색용 단어(태그 이름은 그대로 둔다). 표에 없으면 '(기타)'를 빼고 '/' 앞 단어를 쓴다.
 const newsWord = t => NWORD[t] || t.replace('(기타)', '').split('/')[0];
+/* 기사 검색용 핵심어: ETF 이름에서 운용사 이름과 일반어를 빼고 남은 말(기사 내용은 보지 않는다). 비면 태그 이름을 쓴다.
+   규칙: ① 운용사 접두어 제거 ② 'TOP10·액티브·고정·커버드콜·코리아·한국·K·Fn·200·산업·테마·밸류체인·소부장·핵심·플러스' 등 일반어 제거
+        ③ '휴머노이드로봇'은 '휴머노이드'로 ④ AI·ESS·SMR·ESG·HBM·CDMO는 앞뒤 띄우기 ⑤ '&'는 공백으로, 최대 3단어 */
+const ETF_BRAND = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|1Q|WON|TIME|KoAct|BNK|MIDAS|DS|FOCUS|UNICORN|DAISHIN|IBK|마이티|에셋플러스)\s+/;
+const ETF_GENERIC = [/TOP\s?\d+(플러스|\+)?/g, /액티브/g, /고정/g, /커버드콜/g, /위클리/g, /타겟/g, /코리아/g, /한국/g, /K-(?!POP)(?=\S)/g, /(?<![A-Za-z])K(?=[가-힣])/g, /Fn/g, /iSelect/g, /코스닥150/g, /200/g, /산업/g, /테마/g, /밸류체인/g, /소부장/g, /핵심/g, /플러스/g, /Plus/gi, /(?<=소재)10/g, /전략/g, /주도주/g, /\bTR\b/g, /ETF/g, /MZ/g];
+function etfKeyword(name, fallback) {
+  let t = String(name || '').replace(ETF_BRAND, '');
+  ETF_GENERIC.forEach(re => { t = t.replace(re, ' '); });
+  t = t.replace(/&/g, ' ').replace('휴머노이드로봇', '휴머노이드').replace(/(AI|ESS|SMR|ESG|HBM|CDMO)/g, ' $1 ').replace(/[+\-]/g, ' ');
+  const w = t.split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+  return w || fallback || '';
+}
 function whyCard(e, gs, h, i) {
   const decl = new Set(includedThemes(gs)), dn = [...decl].join('·') || '표방 테마', s = SEL[e.code];
-  const rk = i + 1, n = e.hd.length, w = h[2];
+  const rk = i + 1, n = e.hd.length, w = h[2], kw = etfKeyword(e.name, gs[0] ? newsWord(gs[0].group) : '');
   const contrib = h[5].filter(t => decl.has(t[0])).reduce((a, t) => a + t[1] + ALPHA * t[2], 0);
   const tg = h[5].map(t => [t[0], t[1] + t[2] + t[3]]).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]);
   const sum = tg.reduce((a, t) => a + t[1], 0) || 1, nodata = h[4] === 1 || !tg.length;
@@ -516,7 +528,7 @@ function whyCard(e, gs, h, i) {
     <div class="ws">① 이 종목이 편입된 방식</div><div class="wt">${how}<br>${pos}</div>
     <div class="ws">② 이 회사의 매출 구성${EV.cos[h[0]] && EV.cos[h[0]].per ? ` (${esc(EV.cos[h[0]].per)} 기준)` : ''}</div>${seg}${res}
     ${bizHtml}<div class="ws">${biz ? '④' : '③'} 이 설명으로 알 수 없는 것</div><ul class="wnt"><li>이 종목이 선정 단계에서 어떤 점수·판단을 받았는지: 지수 제공사가 계산하며 공개되지 않았거나 이 서비스 DB에 없습니다.</li><li>매출에 잡히지 않는 사업 연결(지분 투자, 연구개발 등): 이 서비스는 공시 매출만 반영합니다.</li></ul>
-    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(newsWord(gs[0].group))}" data-news="${esc(h[1] + ' ' + (newsWord(gs[0].group)))}">${esc(gs[0].group)} 테마 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러오며, 제목에 회사명이 있는 기사만 보여줍니다. 최신 기사는 최신순, 테마 관련 기사는 관련도순입니다</span><div class="wnl" aria-live="polite"></div></div>
+    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(kw)}" data-news="${esc(h[1] + ' ' + kw)}">'${esc(kw)}' 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러오며, 제목에 회사명이 있는 기사만 보여줍니다. 최신 기사는 최신순, 핵심어 기사는 ETF 이름에서 뽑은 말을 붙여 관련도순으로 찾습니다</span><div class="wnl" aria-live="polite"></div></div>
     ${EV.cos[h[0]] ? `<div class="wx"><a class="wbt" href="#" data-ev="${h[0]}" data-etf="${e.code}">공시 원문 · 부문별 분류 사유 보기 ▸</a></div>` : ''}</div>`;
 }
 
