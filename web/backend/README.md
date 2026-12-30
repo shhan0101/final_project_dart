@@ -8,15 +8,18 @@
 - 테마 바구니의 영업이익률·부채비율·PBR은 financial.company_financials의 2026-09 값으로 계산한다. 웹 계정에 이 테이블의 조회 권한이 필요하다.
 - repository.py가 최신 공통 기준일까지 최대 30일의 편입 내역과 가장 최근 기간의 완료된 추출 결과를 읽는다. 웹 요청은 추출 배치나 AI를 호출하지 않는다.
 
+- 관련 기사 버튼은 news.py가 네이버 뉴스 검색 API를 대신 호출한다. 루트 `.env`의 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET(NAVER API HUB 키)을 쓰며, 없으면 기사 대신 안내가 나온다. 약관에 맞춰 결과를 저장·가공하지 않고 AI에 넣지 않는다. 네이버 개발자센터 키는 news.py의 주소와 헤더 이름을 바꿔야 한다.
+
 | GET 경로 | 용도 |
 |---|---|
 | /api/explorer | 기준일, 실행 버전, ETF 구성과 테마별 기여, 공시 분류 |
 | /api/companies/{code}/evidence | 종목별 공시 접수번호와 근거 문장 |
 | /api/history | 동일한 매출 비중으로 날짜별 편입 변화를 계산한 이력 |
 | /api/basket | 테마별 매출 비중과 종가, 시가총액, 거래대금 |
+| /api/news?q= | 네이버 뉴스 검색 결과 최대 4건 |
 | /api/etfs | 기존 통합 테마 기여 합계와 커버리지 |
 | /api/etfs/{code} | 기존 편입 종목 상세 |
 
 화면은 /api/explorer의 테마별 직접 기여 합계를 주식 편입 합계로 나눠 순도를 계산한다. 기존 /api/etfs의 purity는 주식 편입 합계로 다시 나누기 전의 복합 테마 합산 기여도다. 미확인 매출은 직접 기여에서 제외한다. 순도 대상이 포함인 ETF만 순위에 넣는다.
 
-테스트는 루트에서 가상환경의 Python으로 `python -m unittest web.backend.test_themes web.backend.test_service`를 실행한다.
+테스트는 루트에서 가상환경의 Python으로 `python -m unittest web.backend.test_themes web.backend.test_service web.backend.test_news`를 실행한다.
