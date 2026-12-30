@@ -1,0 +1,15 @@
+# Vercel 매일 수집(queues/collect.py)용. PC에서도 같은 판을 설치함
+[project]
+name = "etf-collect"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pykrx==1.2.10",
+    "pandas==2.3.3",
+    "psycopg[binary]==3.3.10",
+    "python-dotenv==1.2.4",
+    "vercel==0.13.6",
+]
+
+[[tool.vercel.subscribers]]
+entrypoint = "queues.collect"
