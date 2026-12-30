@@ -168,7 +168,7 @@ window.onhashchange = () => {
   closeEv(); state.open.clear(); state.more = false; coAll = false; route();
   if (back) window.scrollTo(0, scrollPos[pageKey] || 0);
 };   // 이벤트 객체가 keep 인자로 들어가 스크롤이 유지되던 문제 방지
-let state = {theme: order.find(k => !groups[k].thin) || order[0], sortK: 'pv', asc: false, cmp: null, hg: null, hp: 5, hm: null, hmore: false, open: new Set()};
+let state = {theme: order.find(k => !groups[k].thin) || order[0], sortK: 'pv', asc: false, cmpA: null, cmp: null, simBy: 'ho', hg: null, hp: 5, hm: null, hmore: false, open: new Set()};
 function route(keep) {
   const h = location.hash.replace(/^#\/?/, '');
   if (!keep) { window.scrollTo(0, 0); whyKey = null; }
@@ -179,6 +179,7 @@ function route(keep) {
     if (sec === 'history' && !keep && $('#history')) window.scrollTo(0, $('#history').getBoundingClientRect().top + window.scrollY - (getComputedStyle($('header.top')).position === 'sticky' ? $('header.top').offsetHeight : 0) - 10);
   }
   else if (h.startsWith('co/')) companyPage(h.slice(3));
+  else if (h === 'compare' || h.startsWith('compare/')) comparePage(...h.split('/').slice(1));
   else if (h === 'my') myPage();
   else if (h === 'basket') basketPage();
   else if (h === 'method') methodPage();
@@ -312,14 +313,12 @@ function movers(codes) {
 function detailPage(code) {
   const e = E[code];
   if (!e) { $('#app').innerHTML = `<div class="empty">${esc(code)} — 순도 계산 대상이 아니거나 없는 ETF입니다. <a href="#/">목록으로</a></div>`; return; }
-  const sim = similar(code);
-  const cmpCode = state.cmpFor === code && E[state.cmp] ? state.cmp : sim[0].e.code;   // 직접 고른 비교 대상은 같은 ETF 안에서만 유지
-  state.cmp = cmpCode; state.cmpFor = code;
   const cov = e.hd.filter(h => h[4] !== 1).reduce((s, h) => s + h[2], 0) / (e.stock || 1) * 100;
   const gs = e.groups.filter(g => !g.na);
 
   $('#app').innerHTML = `
   <div class="crumb"><a href="#/">ETF 탐색기</a> / ${code}</div>
+  <div class="hs dt">
   <h1><span class="lgh">${lg(e.name, 38)}</span>${esc(e.name)} <small>${code}</small></h1>
   <div class="meta"><span class="pill">${e.groups.length > 1 ? '복합 테마 · ' + e.groups.map(g => esc(g.group)).join(' + ') : e.groups[0]?.members?.length > 1 ? '테마 합산' : '단일 테마'}</span>
     <span>${esc(e.issuer || '')}</span><span>· ${esc(e.index || '')}</span><span>· ${e.listed} 상장</span><span>· ${e.n_hold}종목</span><span>· 기준일 ${D.base_date}</span> ${modePill(e.code)}</div>
@@ -334,21 +333,16 @@ function detailPage(code) {
     <div class="kpi"><b>${f1(cov)}%</b><span>부문 데이터가 있는 종목 비중</span></div>
   </div>
   ${gs.length ? mismatch(e, gs) : '<div class="callout">순도 산출 대상에서 제외된 ETF입니다. 편입 내역만 참고하세요.</div>'}
+  </div>
 
-  <div class="grid2">
-    <div class="card" id="lines"></div>
-    <div id="ladder"></div>
-  </div>
-  <div class="grid2b">
-    <div class="card" id="beside"></div>
-    <div class="card" id="similar"></div>
-  </div>
-  <div class="card" id="rules"></div>
-  <div class="card" id="history"></div>
-  <div class="card" id="holdings"></div>
-  <div class="card" id="trust"></div>
+  <div class="card hs dt" id="lines"></div>
+  <aside id="similar" aria-label="유사 ETF"></aside>
+  <div class="card hs dt" id="rules"></div>
+  <div class="card hs dt" id="history"></div>
+  <div class="card hs dt hold" id="holdings"></div>
+  <div class="card hs dt" id="trust"></div>
   <footer>노출도 측정이며 평가·추천이 아닙니다. 부문→테마 분류는 AI 초안으로 대부분 미검증입니다.</footer>`;
-  renderLines(e, gs); renderLadder(e); renderBeside(e); renderSimilar(e, sim); renderRules(e, gs); renderHistory(e, gs); renderHoldings(e, gs); renderTrust(e, cov);
+  renderLines(e, gs); renderSimilar(e); renderRules(e, gs); renderHistory(e, gs); renderHoldings(e, gs); renderTrust(e, cov);
 }
 
 /* 표방 테마 vs 실제 최대 노출 */
@@ -379,18 +373,18 @@ function renderLines(e, gs) {
   const row = ([t, L]) => { const dsh = L.d + L.p ? L.d / (L.d + L.p) * 100 : 0, open = state.open.has(t);
     return `<tr class="clk ${decl.has(t) ? 'me' : ''}" data-t="${esc(t)}" tabindex="0" data-key aria-expanded="${open}"><td><b>${esc(t)}</b>${decl.has(t) ? ' <span class="tagp">표방</span>' : ''}<small>${Object.keys(L.hold).length}개 종목 ${open ? '▾' : '▸'}</small></td>
       <td><div class="bar"><i style="width:${Math.min(100, L.v / (top[0][1].v || 1) * 100)}%"></i></div></td><td class="n"><b>${f1(L.v)}%</b></td>
-      <td title="직접 ${f1(L.d)}%p / 부분 ${f1(L.p)}%p">${L.d + L.p ? `<div class="seg2"><i style="width:${dsh}%;background:var(--direct)"></i><i style="width:${100 - dsh}%;background:var(--partial)"></i></div>` : ""}<small>${L.d + L.p ? '직접 ' + f0(dsh) + '%' : '–'}</small></td>
-      <td>${topN(L).map(esc).join(', ')}</td></tr>` +
+      <td class="gp" title="직접 ${f1(L.d)}%p / 부분 ${f1(L.p)}%p">${L.d + L.p ? `<div class="seg2"><i style="width:${dsh}%;background:var(--direct)"></i><i style="width:${100 - dsh}%;background:var(--partial)"></i></div>` : ""}<small>${L.d + L.p ? '직접 ' + f0(dsh) + '%' : '–'}</small></td>
+      <td class="gp">${topN(L).map(esc).join(', ')}</td></tr>` +
       (open ? Object.entries(L.hold).sort((a, b) => b[1] - a[1]).map(([c, pp]) => {
         const h = e.hd.find(x => x[0] === c) || [], tg = (h[5] || []).find(x => x[0] === t) || [t, 0, 0, 0];
         const segs = (h[6] || []).filter(x => x[2] === t), rel = tg[1] > 0 && tg[2] > 0 ? '직접·부분' : tg[1] > 0 ? '직접' : tg[2] > 0 ? '부분' : '기타';
-        return `<tr class="sub"><td colspan="2">${esc(h[1])}${segs.length ? ' · ' + segs.map(x => esc(x[0])).join(', ') : ''}</td><td class="n">${f2(pp)}%</td><td>${rel}</td><td>${EV.cos[c] ? `<a class="l" href="#" data-ev="${c}" data-etf="${e.code}"${segs[0] ? ` data-seg="${esc(segs[0][0])}" data-pp="${segs[0][1]}"` : ''}>근거 ▸</a>` : ''}</td></tr>`; }).join('') : ''); };
-  $('#lines').innerHTML = `<div class="hh"><h2>테마별 사업 라인</h2></div>
+        return `<tr class="sub"><td colspan="2">${esc(h[1])}${segs.length ? ' · ' + segs.map(x => esc(x[0])).join(', ') : ''}</td><td class="n">${f2(pp)}%</td><td class="gp">${rel}</td><td class="gp">${EV.cos[c] ? `<a class="l" href="#" data-ev="${c}" data-etf="${e.code}"${segs[0] ? ` data-seg="${esc(segs[0][0])}" data-pp="${segs[0][1]}"` : ''}>근거 ▸</a>` : ''}</td></tr>`; }).join('') : ''); };
+  $('#lines').innerHTML = `<div class="hh"><h2>테마별 사업 라인<small>편입 종목을 사업 부문 매출로 나눈 비중</small></h2></div>
     <p class="lead desc">${esc(e.name)}의 편입 종목을 사업 부문 매출로 쪼갠 결과, 가장 큰 테마는 <b>${esc(top[0] ? top[0][0] : '-')}</b> ${top[0] ? f1(top[0][1].v) : 0}%입니다.</p>
-    <table class="fx fxs"><colgroup><col style="width:23%"><col style="width:16%"><col style="width:92px"><col style="width:16%"><col></colgroup><thead><tr><th>테마</th><th></th><th class="n">ETF 내 비중</th><th>직접 연관</th><th>대표 종목</th></tr></thead><tbody id="lb">
+    <table class="fx fxs lt"><colgroup><col style="width:17%"><col style="width:21%"><col style="width:84px"><col style="width:210px"><col></colgroup><thead><tr><th>테마</th><th></th><th class="n">ETF 내 비중</th><th class="gp">직접 연관</th><th class="gp">대표 종목</th></tr></thead><tbody id="lb">
     ${top.map(row).join('')}
     ${state.more ? rest.map(row).join('') : rest.length ? `<tr class="clk" id="moreRow" tabindex="0" data-key><td colspan="2"><a class="l">나머지 테마 (${rest.length}) ▾</a></td><td class="n"><b>${f1(rest.reduce((s, [, L]) => s + L.v, 0))}%</b></td><td colspan="2"></td></tr>` : ''}
-    <tr><td colspan="2" style="color:var(--ink2)">미확인<small>매출 누락·분류 불가</small></td><td class="n">${f1(e.unc)}%</td><td colspan="2">${e.unc > .05 ? `<div class="stk"><span class="hatch" style="width:${Math.min(100, e.unc)}%"></span></div>` : ""}</td></tr>
+    <tr><td colspan="2" style="color:var(--ink2)">미확인<small>매출 누락·분류 불가</small></td><td class="n">${f1(e.unc)}%</td><td class="gp" colspan="2">${e.unc > .05 ? `<div class="stk"><span class="hatch" style="width:${Math.min(100, e.unc)}%"></span></div>` : ""}</td></tr>
     <tr><td colspan="2" style="color:var(--ink2)">현금·기타 (주식 외)${e.cash < -0.05 ? '<small>구성종목 비중 합이 100%를 넘어 음수로 표시됩니다</small>' : ''}</td><td class="n">${f1(e.cash)}%</td><td colspan="2"></td></tr>
     <tr class="foot"><td colspan="2">합계</td><td class="n">100%</td><td colspan="2"></td></tr></tbody></table>
     <p class="note">회사 매출을 사업 부문별로 쪼개 편입 비중으로 가중한 값입니다. 행을 누르면 그 테마 매출이 있는 종목이 모두 펼쳐집니다.</p>`;
@@ -400,55 +394,72 @@ function renderLines(e, gs) {
   function bindLines() { document.querySelectorAll('#lb tr[data-t]').forEach(tr => tr.onclick = () => { const t = tr.dataset.t; state.open.has(t) ? state.open.delete(t) : state.open.add(t); renderLines(e, gs); [...document.querySelectorAll('#lb tr[data-t]')].find(x => x.dataset.t === t).focus({preventScroll: true}); }); }
 }
 
-/* ③ 해상도 사다리 */
-function renderLadder(e) {
-  const h0 = e.hd[0] || [0, '-', 0];
-  const lv = Object.entries(e.lines).filter(([t]) => t !== '기타').sort((a, b) => b[1].v - a[1].v);
-  const allSeg = e.hd.flatMap(h => h[6].map(s => [h[1], ...s])).sort((a, b) => b[2] - a[2]);
-  const bar = (vals, total) => `<div class="lvbar">${vals.slice(0, 9).map((v, i) => `<span style="width:${v / total * 100}%;background:${i % 2 ? '#7fb7c6' : '#a8d3de'}"></span>`).join('')}<span style="flex:1;background:#2f4d6b"></span></div>`;
-  const t0 = lv[0], s0 = allSeg[0];
-  $('#ladder').innerHTML = `<div class="panel"><h3>종목 ${e.n_hold}개, 테마 ${Object.keys(e.lines).length}개, 사업 부문 ${e.nseg}개.</h3>
-    <div class="sm">종목·테마·사업 부문으로 각각 나눠 볼 때 가장 큰 덩어리가 무엇이고 얼마인지 보여줍니다.</div>
-    <div class="lv"><span class="mono">종목</span><div><span class="big">${f1(h0[2])}%</span><span class="nm">${esc(h0[1])}</span></div>${bar(e.hd.map(h => h[2]), 100)}</div>
-    <div class="lv"><span class="mono">테마</span><div><span class="big">${t0 ? f1(t0[1].v) : 0}%</span><span class="nm">${t0 ? esc(t0[0]) : '-'}</span></div>${bar(lv.map(([, L]) => L.v), 100)}</div>
-    <div class="lv"><span class="mono">사업 부문</span><div><span class="big">${s0 ? f1(s0[2]) : 0}%</span><span class="nm">${s0 ? esc(s0[0] + ' · ' + s0[1]) : '-'}</span></div>${bar(allSeg.map(s => s[2]), 100)}</div>
-    <div class="sm" style="margin:12px 0 0">노출도 측정이며 평가가 아닙니다.</div></div>`;
+/* ④ ETF 비교 (별도 탭): 두 장의 카드 · 테마 구성 · 담은 종목 비교 */
+function comparePage(a, b) {
+  a = E[a] ? a : E[state.cmpA] ? state.cmpA : list[0].code;
+  b = E[b] && b !== a ? b : E[state.cmp] && state.cmp !== a ? state.cmp : simBy(a, 'ho')[0].e.code;
+  state.cmpA = a; state.cmp = b;
+  const A = E[a], B = E[b], ov = overlap(A, B);
+  const card = (x, k, skip) => {
+    const g = x.groups.filter(y => !y.na && !noData(y)).sort((p, q) => gpur(q) - gpur(p))[0];
+    return `<section class="ccard ${k}"><label class="csel"><i>${k.toUpperCase()}</i><select id="cmp${k.toUpperCase()}" aria-label="ETF ${k.toUpperCase()}">${list.filter(y => y.code !== skip).map(y => `<option value="${y.code}" ${y.code === x.code ? 'selected' : ''}>${esc(y.name)} · ${y.code}</option>`).join('')}</select></label>
+      <p>${esc(x.issuer || '')} · ${x.listed} 상장 · ${x.n_hold}종목</p>
+      <div class="ckp"><div><strong>${g ? f1(gpur(g)) + '%' : '–'}</strong><small>${g ? esc(g.group) + ' 순도' : '순도 · 분류 데이터 부족'}</small></div>
+      <div><strong>${f1(x.unc / (x.stock || 1) * 100)}%</strong><small>미확인</small></div></div></section>`;
+  };
+  $('#app').innerHTML = `<div class="cmppage"><div class="crumb"><a href="#/">ETF 탐색기</a> / ETF 비교</div><h1>ETF 비교</h1>
+    <p class="lead">두 ETF를 골라, 담은 종목과 테마 구성이 얼마나 겹치는지 나란히 비교합니다.</p>
+    <div class="ccards">${card(A, 'a')}
+      <div class="cmid"><div><strong>${f0(ov.ho)}%</strong><small>같은 종목</small></div><div><strong>${f0(ov.th)}%</strong><small>같은 테마</small></div></div>
+      ${card(B, 'b', a)}</div>
+    ${themeCompare(A, B)}${holdingCompare(A, B)}
+    <p class="note">겹침 = 종목별(테마별) 비중 중 작은 쪽의 합(%p). 테마는 어느 한쪽이 3% 이상인 것만 표시합니다. 노출도 측정이며 평가·추천이 아닙니다.</p></div>`;
+  const change = (x, y) => { history.replaceState(history.state, '', `#/compare/${x}/${y}`); comparePage(x, y); };
+  $('#cmpA').onchange = ev => { change(ev.target.value, ev.target.value === b ? a : b); $('#cmpA').focus(); };   // B와 같은 것을 고르면 서로 바꾼다
+  $('#cmpB').onchange = ev => { change(a, ev.target.value); $('#cmpB').focus(); };
+}
+function themeCompare(A, B) {
+  const la = lineVec(A), lb = lineVec(B);
+  const rs = [...new Set([...Object.keys(la), ...Object.keys(lb)])].map(t => [t, la[t] || 0, lb[t] || 0])
+    .filter(r => r[1] >= 3 || r[2] >= 3).sort((x, y) => Math.max(y[1], y[2]) - Math.max(x[1], x[2]));
+  return `<div class="hs"><div class="sh"><b>테마 구성</b><span class="sd">어느 한쪽이 3% 이상인 테마</span></div><div class="cmir">${rs.map(([t, x, y]) => `<div><span class="va">${f1(x)}%</span><span class="ta"><i style="width:${Math.min(100, x)}%"></i></span><span class="lb">${esc(t)}</span><span class="tb"><i style="width:${Math.min(100, y)}%"></i></span><span>${f1(y)}%</span></div>`).join('') || '<div class="empty">3% 이상 테마 없음</div>'}</div></div>`;
+}
+function holdingCompare(A, B) {
+  const key = h => h[0] || h[1], am = new Map(A.hd.map(h => [key(h), h])), bm = new Map(B.hd.map(h => [key(h), h]));
+  const only = (x, other) => x.hd.filter(h => !other.has(key(h))).sort((p, q) => q[2] - p[2]);
+  const oa = only(A, bm), ob = only(B, am), sum = l => l.reduce((s, h) => s + h[2], 0);
+  const both = A.hd.filter(h => bm.has(key(h))).map(h => [h, bm.get(key(h))]).sort((x, y) => Math.min(y[0][2], y[1][2]) - Math.min(x[0][2], x[1][2]));
+  const name = h => h[0] ? `<a href="#/co/${h[0]}">${esc(h[1])}</a>` : `<span>${esc(h[1])}</span>`;
+  const items = (l, row) => !l.length ? '<p class="cnone">해당 종목 없음</p>'
+    : `<ul>${l.slice(0, 6).map(row).join('')}</ul>${l.length > 6 ? `<details><summary>외 ${l.length - 6}종목</summary><ul>${l.slice(6).map(row).join('')}</ul></details>` : ''}`;
+  const one = k => h => `<li>${name(h)}<b class="${k}">${f1(h[2])}%</b></li>`;
+  return `<div class="hs"><div class="sh"><b>담은 종목 비교</b><span class="sd">한쪽에만 있는 종목과 함께 담은 종목</span></div>
+    <div class="c3">
+    <div><h3><span class="a">A에만</span><small>비중 ${f0(sum(oa))}%</small></h3>${items(oa, one('a'))}</div>
+    <div class="both"><h3><span>둘 다</span><small>A · B 비중</small></h3>${items(both, ([x, y]) => `<li>${name(x)}<b><em class="a">${f1(x[2])}</em> · <em class="b">${f1(y[2])}</em></b></li>`)}</div>
+    <div><h3><span class="b">B에만</span><small>비중 ${f0(sum(ob))}%</small></h3>${items(ob, one('b'))}</div></div></div>`;
 }
 
-/* ④ ETF 비교 */
-function renderBeside(e) {
-  const o = E[state.cmp], ov = overlap(e, o);
-  const la = lineVec(e), lb = lineVec(o);
-  const names = [...new Set([...Object.keys(la), ...Object.keys(lb)])].map(t => [t, la[t] || 0, lb[t] || 0])
-    .filter(r => r[1] >= 3 || r[2] >= 3).sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2]));
-  const ra = names.reduce((s, r) => s + r[1], 0), rb = names.reduce((s, r) => s + r[2], 0);
-  const mx = Math.max(...names.flatMap(r => [r[1], r[2]]), 1);
-  $('#beside').innerHTML = `<div class="hh"><h2>ETF 비교</h2>
-    <select id="cmpSel" aria-label="비교 ETF 선택">${list.filter(x => x.code !== e.code).map(x => `<option value="${x.code}" ${x.code === state.cmp ? 'selected' : ''}>${x.code} ${esc(x.name)}</option>`).join('')}</select></div>
-    <p class="lead">두 ETF는 테마 노출 <b>${f0(ov.th)}%</b>, 종목 <b>${f0(ov.ho)}%</b>를 공유합니다.</p>
-    <div class="mir" style="border-bottom:0"><span></span><div class="a"><b style="color:var(--teal-d)">${esc(e.code)}</b></div><div class="b"><b>${esc(o.code)}</b></div></div>
-    ${names.map(([t, a, b]) => `<div class="mir"><div>${esc(t)}</div>
-      <div class="a">${f1(a)}%<i style="width:${a / mx * 70}%"></i></div><div class="b"><i style="width:${b / mx * 70}%"></i>${f1(b)}%</div></div>`).join('') || '<div class="empty">3% 이상 테마 없음</div>'}
-    <div class="mir"><div style="color:var(--ink2)">나머지 테마</div><div class="a">${f1(Object.values(la).reduce((s, v) => s + v, 0) - ra)}%</div><div class="b">${f1(Object.values(lb).reduce((s, v) => s + v, 0) - rb)}%</div></div>
-    <div class="mir"><div><b>순도</b></div>${[[e, 'a'], [o, 'b']].map(([x, cls]) => `<div class="${cls}">${x.groups.filter(g => !g.na).map(g => `<span style="white-space:nowrap">${esc(g.group)} <b>${(g.thin || g.unconfirmed >= g.stock_pct - 1e-8) && !(g.direct + g.partial) ? '–' : f1(gpur(g)) + '%'}</b></span>`).join(' / ')}</div>`).join('')}</div>
-    <div class="mir"><div><b>미확인</b></div><div class="a">${f1(e.unc / e.stock * 100)}%</div><div class="b">${f1(o.unc / o.stock * 100)}%</div></div>
-    <p class="note">3% 이상인 테마만 표시. 겹침 = 테마별(종목별) 비중 중 작은 쪽의 합(%p).</p>`;
-  $('#cmpSel').onchange = ev => { state.cmp = ev.target.value; renderBeside(e); };
-}
-
-/* ⑤ Similar */
-function renderSimilar(e, sim) {
-  const own = e.groups.filter(g => !g.na), noPur = own.length > 0 && own.every(g => (g.thin || g.unconfirmed >= g.stock_pct - 1e-8) && !(g.direct + g.partial));
-  const topTheme = x => { const t = Object.entries(x.lines).filter(([k]) => k !== '기타').sort((a, b) => b[1].v - a[1].v)[0]; return t ? esc(t[0]) + ' ' + f0(t[1].v) + '%' : '-'; };
-  const main = e.groups.filter(g => !g.na).slice().sort((a, b) => gpur(b) - gpur(a))[0];
-  $('#similar').innerHTML = `<h2>유사 ETF</h2><p class="lead desc">사업 구성이 비슷한 ETF. 종목이 달라도 매출 구성이 같으면 사실상 비슷한 상품입니다.</p>
-    <table class="fx fxs sim"><thead><tr><th>ETF</th><th class="n">테마 겹침</th><th class="n">종목</th><th class="n${noPur ? ' tt' : ' pc'}">${noPur ? '가장 큰 테마' : main ? (main.group.length <= 4 ? esc(main.group) + ' 순도' : esc(main.group) + '<br>순도') : '순도'}</th></tr></thead><tbody>
-    ${sim.slice(0, 8).map(s => { const g = main && s.e.groups.find(x => !x.na && x.group === main.group);
-      return `<tr class="clk" data-c="${s.e.code}"><td class="lgt"><span class="lgc">${lg(s.e.name, 30)}</span><a class="l" href="#/etf/${s.e.code}"><b>${esc(s.e.name)}</b></a><small>${s.e.code}</small></td>
-      <td class="n"><b>${f0(s.th)}%</b></td><td class="n">${f0(s.ho)}%</td>
-      <td class="n${noPur ? ' tt' : ' pc'}">${noPur ? topTheme(s.e) : g ? f0(gpur(g)) + '%' : '-'}</td></tr>`; }).join('')}</tbody></table>
-    <p class="note">겹침 = 두 ETF가 공통으로 가진 비중(%p). ${noPur ? '이 ETF는 순도를 계산할 수 없어, 비교 대상의 가장 큰 테마(직접 연관 매출)를 보여줍니다.' : '보수·순자산은 아직 DB에 없어 순도로 대체했습니다.'}</p>`;
-  document.querySelectorAll('#similar tr.clk').forEach(t => t.onclick = ev => { if (!ev.target.closest('a')) go('etf/' + t.dataset.c); });
+/* ⑤ 유사 ETF: 넓은 창에서는 본문 오른쪽 바깥, 좁으면 사업 라인 표 아래 */
+const simBy = (code, k) => [...similar(code)].sort((a, b) => b[k] - a[k]);
+const SIM = {ho: ['같은 종목', '같은 종목을 많이 담은 순'], th: ['같은 사업', '테마별 매출 구성이 겹치는 순. 종목이 달라도 매출 구성이 같으면 사실상 비슷한 상품입니다.']};
+function renderSimilar(e) {
+  const k = state.simBy, sim = simBy(e.code, k).slice(0, 6);
+  const own = e.groups.filter(g => !g.na), noPur = own.length > 0 && own.every(noData);
+  const main = own.slice().sort((a, b) => gpur(b) - gpur(a))[0];
+  const sub = x => {
+    if (noPur) { const t = Object.entries(x.lines).filter(([n]) => n !== '기타').sort((a, b) => b[1].v - a[1].v)[0]; return t ? `가장 큰 테마 ${esc(t[0])} ${f0(t[1].v)}%` : '-'; }
+    if (!main) return '';
+    const g = x.groups.find(y => !y.na && y.group === main.group);
+    return `${esc(main.group)} 순도 ${g && !noData(g) ? f0(gpur(g)) + '%' : '–'}`;
+  };
+  $('#similar').innerHTML = `<div class="sin"><h2>유사 ETF</h2>
+    <div class="stabs">${Object.entries(SIM).map(([v, [label]]) => `<button type="button" data-by="${v}" aria-pressed="${v === k}">${label}</button>`).join('')}</div>
+    <p class="sdesc">${SIM[k][1]}</p>
+    <ul>${sim.map(s => `<li><a href="#/etf/${s.e.code}"><span class="lgc">${lg(s.e.name, 26)}</span><span class="snm"><b>${esc(s.e.name)}</b><small>${sub(s.e)}</small></span><strong>${f0(s[k])}%</strong></a></li>`).join('')}</ul>
+    <a class="scmp" href="#/compare/${e.code}/${sim[0].e.code}">이 ETF와 비교하기 ▸</a></div>`;
+  $('#similar .sin').style.top = $('header.top').offsetHeight + 12 + 'px';
+  document.querySelectorAll('#similar [data-by]').forEach(b => b.onclick = () => { state.simBy = b.dataset.by; renderSimilar(e); $(`#similar [data-by="${state.simBy}"]`).focus({preventScroll: true}); });
 }
 
 /* 구성 종목 표: 이 ETF에서 실제로 가장 긴 종목 이름 · 비중 칸 · 가장 긴 태그 줄을 재서,
@@ -539,7 +550,7 @@ function whyCard(e, gs, h, i) {
 function renderHoldings(e, gs, focus) {
   if (whyKey && !whyKey.startsWith(e.code + '|')) whyKey = null;
   const decl = new Set(includedThemes(gs)), mx = e.hd[0] ? e.hd[0][2] : 1;
-  $('#holdings').innerHTML = `<h2>구성 종목</h2><p class="lead desc">종목별 편입 비중과, 그 회사 매출이 속한 테마. 표방 테마 기여가 큰 종목이 순도를 끌어올립니다.</p>
+  $('#holdings').innerHTML = `<h2>구성 종목<small>${e.hd.length}개 · 비중순 · ‘이유’를 누르면 편입 설명이 펼쳐집니다</small></h2>
     <table class="fx"><colgroup><col style="width:66px"><col style="width:17%"><col style="width:8%"><col style="width:68px"><col><col style="width:84px"><col style="width:64px"><col style="width:62px"></colgroup><thead><tr><th></th><th>종목</th><th>비중</th><th class="n"></th><th>테마 태그</th><th class="n">표방 테마 기여 %p</th><th class="n">미확인 %p</th><th></th></tr></thead><tbody>
     ${e.hd.map((h, i) => { const contrib = h[5].filter(t => decl.has(t[0])).reduce((s, t) => s + t[1] + ALPHA * t[2], 0);
       const tga = h[5].filter(t => t[1] + t[2] + t[3] > 0), tg = tga.slice(0, 3), more = tga.slice(3), on = whyKey === e.code + '|' + i;
@@ -723,7 +734,7 @@ function publicNote(s) {
 }
 function renderRules(e, gs) {
   const s = SEL[e.code];
-  if (!s) { $('#rules').innerHTML = '<h2>선정 규칙</h2><div class="empty">규칙 데이터가 없습니다.</div>'; return; }
+  if (!s) { $('#rules').innerHTML = '<h2>선정 규칙<small>종목을 뽑고 비중을 정하는 방식</small></h2><div class="empty">규칙 데이터가 없습니다.</div>'; return; }
   const m = s.mode || {}, top = e.hd[0];
   const lvl = s.level || '';
   const lvBadge = /DART 원본/.test(lvl) && !/없음/.test(lvl) ? '<span class="bd ok">DART 원본 기반</span>' : /자동/.test(lvl) ? '<span class="bd warn">자동 추출</span>' : '<span class="bd mid">운용사 문서 기반</span>';
@@ -782,7 +793,7 @@ function renderRules(e, gs) {
   const mv = (H.etfs[e.code] || {})[gs[0] ? gs[0].group : ''];
   if (mv && mv.moves.length) items.push(`<span class="ck mid">–</span><b>비중 변화</b> 규칙 ${s.rebal ? esc(s.rebal) : '미확인'}<div class="note" style="margin:2px 0 0">이력에서 관측된 변동: ${mv.moves.map(x => `${sd(x.from)}→${sd(x.to)} ${x.n_changed}종목`).join(', ')}</div>`);
   const kv = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-  $('#rules').innerHTML = `<div class="hh"><h2>선정 규칙</h2><div>${m.kind ? `<span class="bd" style="color:var(--teal-d);border-color:var(--teal-d)">${esc(m.kind)}${m.covered_call ? ' · 커버드콜' : ''}</span>` : '<span class="bd mid">운용방식 미확인</span>'}${lvBadge}</div></div>
+  $('#rules').innerHTML = `<div class="hh"><h2>선정 규칙<small>종목을 뽑고 비중을 정하는 방식</small></h2><div>${m.kind ? `<span class="bd" style="color:var(--teal-d);border-color:var(--teal-d)">${esc(m.kind)}${m.covered_call ? ' · 커버드콜' : ''}</span>` : '<span class="bd mid">운용방식 미확인</span>'}${lvBadge}</div></div>
     <p class="lead desc">이 ETF가 어떤 규칙으로 종목을 뽑고 비중을 정하는지, 그리고 실제 구성이 규칙과 맞는지 대조합니다.</p>
     ${s.mchg ? `<div class="callout info"><b>지수 방법론 변경 공시(${rcpDate(s.mchg)})</b>가 있는 ETF입니다. 순도는 옛 구성이 아니라 <b>변경 후 최신 구성종목</b> 기준입니다. <a href="${rcpUrl(s.mchg)}" target="_blank" rel="noopener">공시 보기 ↗</a></div>` : ''}
     <div class="rl"><div><dl class="kv">
@@ -831,13 +842,13 @@ function chart(series, med) {
 }
 function renderHistory(e, gs) {
   const hg = H.etfs[e.code] || {}, names = gs.map(g => g.group).filter(g => hg[g]);
-  if (!names.length) { $('#history').innerHTML = '<h2>순도 이력</h2><div class="empty">이력 데이터가 없습니다.</div>'; return; }
+  if (!names.length) { $('#history').innerHTML = '<h2>순도 이력<small>날짜별 순도 변화</small></h2><div class="empty">이력 데이터가 없습니다.</div>'; return; }
   const none = new Set(gs.filter(noData).map(g => g.group));
   // 다른 화면에서 따라온 '데이터 부족' 탭은 버리고, 이 화면에서 직접 누른 경우만 유지
   if (!names.includes(state.hg) || (none.has(state.hg) && state.hgPick !== e.code)) state.hg = names.find(n => !none.has(n)) || names[0];
   const tabs = names.length > 1 ? `<div class="tabs">${names.map(n => `<button aria-pressed="${n === state.hg}" data-g="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
   if (none.has(state.hg)) {
-    $('#history').innerHTML = `<div class="hh"><h2>순도 이력</h2>${tabs}</div><p class="lead" style="margin-bottom:0">${esc(state.hg)}로 분류된 매출이 거의 없어 순도 이력을 보여드리지 않습니다.</p>`;
+    $('#history').innerHTML = `<div class="hh"><h2>순도 이력<small>날짜별 순도 변화</small></h2>${tabs}</div><p class="lead" style="margin-bottom:0">${esc(state.hg)}로 분류된 매출이 거의 없어 순도 이력을 보여드리지 않습니다.</p>`;
     document.querySelectorAll('#history .tabs button').forEach(b => b.onclick = () => { state.hg = b.dataset.g; state.hgPick = e.code; state.hm = null; state.hmore = false; renderHistory(e, gs); $(`#history .tabs button[data-g="${b.dataset.g}"]`)?.focus({preventScroll: true}); });
     return;
   }
@@ -848,7 +859,7 @@ function renderHistory(e, gs) {
   const sel = moves.find(m => m.to === state.hm) || big[0] || moves[moves.length - 1];
   const shown = state.hmore ? big : big.slice(0, 5);
   const periods = [['1주', 5, 0], ['1개월', 21, 5], ['3개월', 63, 21], ['전체', 0, 0]];   // [이름, 거래일 수, 이 일수보다 쌓여야 켜짐]
-  $('#history').innerHTML = `<div class="hh"><h2>순도 이력</h2>${names.length > 1 ? `<div class="tabs">${names.map(n => `<button aria-pressed="${n === g}" data-g="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
+  $('#history').innerHTML = `<div class="hh"><h2>순도 이력<small>날짜별 순도 변화</small></h2>${names.length > 1 ? `<div class="tabs">${names.map(n => `<button aria-pressed="${n === g}" data-g="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}</div>
     <div class="tabs per" role="group" aria-label="기간">${periods.map(([nm, k, need]) => `<button aria-pressed="${k === state.hp}" data-p="${k}"${need && total <= need ? ' disabled title="데이터가 더 쌓이면 고를 수 있습니다"' : ''}>${nm}</button>`).join('')}</div>
     <p class="lead">${esc(g)} 순도(${pl()})가 ${sd(s0.date)}에 ${f1(spur(s0))}%였고 ${sd(s1.date)}에 ${f1(spur(s1))}%입니다 (${dlt(spur(s1) - spur(s0))}).</p>
     <div class="legend"><span><i style="background:var(--direct)"></i>순도(${pl()})</span><span><i style="background:var(--other)"></i>${esc(g)} ETF 중앙값</span></div>
@@ -870,7 +881,7 @@ function renderHistory(e, gs) {
 /* 데이터 신뢰도 */
 function renderTrust(e, cov) {
   const bad = e.hd.filter(h => h[4] !== 0 || h[3] / h[2] > .3).sort((a, b) => b[3] - a[3]);
-  $('#trust').innerHTML = `<h2>데이터 신뢰도</h2><p class="lead">순도는 ${REPORT} 기준 부문 매출과 ${D.base_date} 편입 비중으로 계산합니다. 이 ETF에서 부문 매출 데이터가 있는 종목의 비중은 <b>${f1(cov)}%</b>입니다.</p>
+  $('#trust').innerHTML = `<h2>데이터 신뢰도<small>이 화면의 수치를 어디까지 믿을 수 있는지</small></h2><p class="lead">순도는 ${REPORT} 기준 부문 매출과 ${D.base_date} 편입 비중으로 계산합니다. 이 ETF에서 부문 매출 데이터가 있는 종목의 비중은 <b>${f1(cov)}%</b>입니다.</p>
     ${bad.length ? `<table class="fx"><colgroup><col style="width:30%"><col style="width:80px"><col style="width:100px"><col></colgroup><thead><tr><th>확인이 필요한 종목</th><th class="n">편입 %</th><th class="n">미확인 %p</th><th>사유</th></tr></thead><tbody>
     ${bad.map(h => `<tr><td>${EV.cos[h[0]] ? `<a class="l" href="#" data-ev="${h[0]}" data-etf="${e.code}">${esc(h[1])}</a>` : esc(h[1])}</td><td class="n">${f2(h[2])}</td><td class="n">${f2(h[3])}</td><td>${h[4] === 1 ? '부문 매출 데이터 없음' : h[4] === 2 ? '일부 부문 테마 미분류' : '매출 일부가 부문에 잡히지 않음'}</td></tr>`).join('')}</tbody></table>` : '<div class="callout info">미확인 비중이 큰 종목이 없습니다.</div>'}`;
 }
@@ -1011,11 +1022,12 @@ function bindBasket() {
 /* 방법론 */
 function methodPage() {
   $('#app').innerHTML = `<div class="crumb"><a href="#/">ETF 탐색기</a> / 방법론</div><h1>방법론</h1>
-  <div class="card"><h2>순도 계산식</h2>
+  <p class="lead">순도를 어떻게 계산하는지, 어떤 데이터를 쓰고 어디에 한계가 있는지 설명합니다.</p>
+  <div class="card hs dt"><h2>순도 계산식<small>ETF의 테마 순도를 구하는 방법</small></h2>
     <p>테마 순도 = Σ(편입 비중 × 해당 테마 매출 비중) ÷ 전체 주식 편입 비중 × 100</p>
     <p>‘+’로 표시된 테마는 해당 ETF에서 두 매출 비중을 합산합니다. 정보기술 종합 ETF 5종은 IT/소프트웨어와 IT/하드웨어를 합산하고 반도체·게임·AI는 제외합니다. 복합 ETF의 별도 순도는 각각 계산합니다. 공시 매출 비중 합계가 100%인 종목에서 V3 분류를 통과한 직접 연관 매출만 반영합니다. 기타와 미확인 매출은 분모에 남습니다.</p>
     <p>31개 매출 테마 중 은행·증권·보험·기타금융은 금융으로 묶습니다. 화면의 ETF 테마 그룹과 공시 근거의 원래 분류는 다를 수 있습니다.</p></div>
-    <div class="card"><h2>데이터와 한계</h2>
+    <div class="card hs dt"><h2>데이터와 한계<small>기준일·분류 모델과 해석할 때 주의할 점</small></h2>
     <p>편입 기준일 ${esc(D.base_date)} · 매출 기준 ${esc(D.source_period)} · 분류 모델 ${esc(D.model)}</p>
     <p>순도 이력은 같은 매출 자료에 날짜별 편입 비중을 적용한 결과입니다. 분류 기업이 25곳 미만인 테마는 참고용입니다.</p>
     <p>금융사는 사업부 태그가 없으면 전사 단일 항목으로 처리합니다. AI 분류에는 오류가 있을 수 있습니다. 각 종목의 DART 원문을 확인하세요.</p></div>`;
