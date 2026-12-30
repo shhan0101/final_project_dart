@@ -46,7 +46,7 @@ def news(q: str = "", sort: str = "sim", name: str = ""):
                                    sort="date" if sort == "date" else "sim", title_has=name)
     except Exception:
         return reply(502, {"error": "네이버에서 기사를 받지 못했습니다(키·호출 한도를 확인하세요)."})
-    return reply(200, {"q": q, "from": "naver", "items": items})
+    return reply(200, {"q": naver.sent_query(q, name), "from": "naver", "items": items})
 
 
 @router.get("/etfs")

@@ -503,9 +503,12 @@ function etfKeyword(name, fallback) {
   const w = t.split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
   return w || fallback || '';
 }
+// 핵심어는 테마 단어보다 제목에 회사명 있는 테마 기사가 많은 것이 확인된 조합에만 쓴다(서로 다른 종목으로 두 번 비교, AI 채점, 2026-12).
+// 'ETF 핵심어|테마 단어'. 목록에 없으면 테마 단어로 검색한다.
+const KW_VERIFIED = new Set(['메타버스|소프트웨어', '수소경제|신재생에너지', '골프|여행', '전고체배터리 실리콘음극재|2차전지', '은행고배당|금융', 'e커머스|소프트웨어', '자율주행|자동차', '친환경조선해운|조선', 'HBM 반도체|반도체', '휴머노이드|로봇', 'AI 로봇|AI', '배터리 리사이클링|2차전지', '전기 수소차|신재생에너지']);
 function whyCard(e, gs, h, i) {
   const decl = new Set(includedThemes(gs)), dn = [...decl].join('·') || '표방 테마', s = SEL[e.code];
-  const rk = i + 1, n = e.hd.length, w = h[2], kw = etfKeyword(e.name, gs[0] ? newsWord(gs[0].group) : '');
+  const rk = i + 1, n = e.hd.length, w = h[2], word = gs[0] ? newsWord(gs[0].group) : '', k = etfKeyword(e.name, word), kw = KW_VERIFIED.has(`${k}|${word}`) ? k : word;
   const contrib = h[5].filter(t => decl.has(t[0])).reduce((a, t) => a + t[1] + ALPHA * t[2], 0);
   const tg = h[5].map(t => [t[0], t[1] + t[2] + t[3]]).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]);
   const sum = tg.reduce((a, t) => a + t[1], 0) || 1, nodata = h[4] === 1 || !tg.length;
@@ -550,7 +553,7 @@ function renderHoldings(e, gs, focus) {
     if (ev.target.closest('a')) return;
     const k = e.code + '|' + tr.dataset.why; whyKey = whyKey === k ? null : k; renderHoldings(e, gs, tr.dataset.why);
   });
-  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"이(가) 있는 기사만 고르고 비슷한 기사는 하나만 남겨 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
+  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"(한글 이름·약칭 포함)이(가) 있는 기사만 고르고(같은 이름의 다른 대상은 제외) 비슷한 기사는 하나만 남기며 주가·행사 소식, 여러 종목 나열 기사, 6개월 지난 기사는 뒤로 미뤄 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
   document.querySelectorAll('#holdings .why .wnb').forEach(b => b.onclick = async ev => {
     ev.stopPropagation(); const wrap = b.closest('.wnews'), box = wrap.querySelector('.wnl'), q = b.dataset.news;
     wrap.querySelectorAll('.wnb').forEach(x => x.classList.toggle('on', x === b));
@@ -558,7 +561,7 @@ function renderHoldings(e, gs, focus) {
     try {
       const r = await fetch('/api/news?q=' + encodeURIComponent(q) + '&name=' + encodeURIComponent(wrap.dataset.name) + (b.dataset.sort ? '&sort=' + b.dataset.sort : '')), j = await r.json();
       if (!r.ok) throw new Error(j.error || '실패');
-      box.innerHTML = newsList(j.items, q, wrap.dataset.name);
+      box.innerHTML = newsList(j.items, j.q || q, wrap.dataset.name);
     } catch (err) { box.innerHTML = '<div class="wt">기사를 불러오지 못했습니다. ' + esc(err.message || '') + '</div>'; }
     b.disabled = false;
   });
