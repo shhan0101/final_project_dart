@@ -9,7 +9,82 @@ body[data-skin="A"] .nav .logo b{color:#12756e}
 .filter{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .filter select{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px;font:inherit;font-size:13px}
 @media(max-width:600px){
- body[data-skin="A"] .nav{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between}
+ body[data-skin="A"] .nav{display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;column-gap:6px;font-size:13px}
  .nav .logo,.nav .search{grid-column:1/-1}
  .nav .search{width:100%;margin:0}
 }
+.cmppage{--ca:var(--direct);--cb:#c8702a;--cbt:#a95a1c}
+@media(prefers-color-scheme:dark){.cmppage{--ca:#6f97d6;--cbt:#e0a46a}}
+.ccards{display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr);gap:20px}
+.ccard{border:1px solid var(--line);border-top:4px solid var(--ca);border-radius:12px;padding:16px 18px;background:var(--surface)}
+.ccard.b{border-top-color:var(--cb)}
+.csel{display:flex;align-items:center;gap:10px}
+.csel i{font-style:normal;font-weight:800;color:#fff;background:var(--ca);border-radius:6px;width:24px;height:24px;display:grid;place-items:center;flex:none}
+.ccard.b .csel i{background:var(--cb)}
+.csel select{flex:1;min-width:0;font-size:15px;font-weight:700;padding:6px 8px;border-radius:8px;text-overflow:ellipsis}
+.ccard p{margin:10px 0 16px;font-size:12.5px;color:var(--ink2)}
+.ckp{display:flex;gap:44px;flex-wrap:wrap}.ckp strong,.cmid strong{display:block;font-size:30px;line-height:1.2}.ckp small,.cmid small{font-size:12px;color:var(--ink2)}
+.cmid{background:var(--soft);border-radius:12px;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;padding:12px}
+.cmir{display:flex;flex-direction:column;gap:14px}
+.cmir>div{display:grid;grid-template-columns:52px minmax(0,1fr) 130px minmax(0,1fr) 52px;align-items:center;gap:12px}
+.cmir .va{text-align:right}.cmir .lb{text-align:center;font-weight:600}
+.cmir .ta,.cmir .tb{height:16px;background:var(--soft);border-radius:3px;display:flex}.cmir .ta{justify-content:flex-end}
+.cmir i{border-radius:3px;background:var(--ca)}.cmir .tb i{background:var(--cb)}
+.c3{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:28px;align-items:start}
+.c3>div{padding:4px 14px 10px;min-width:0}.c3>.both{background:var(--soft);border-radius:12px;align-self:stretch}
+.c3 h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:15px}.c3 h3 small{font-size:12px;font-weight:400;color:var(--ink2)}
+.c3 ul{list-style:none;margin:0;padding:0}.c3 li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.c3 li a{color:var(--ink)}.c3 li b{white-space:nowrap}.c3 em{font-style:normal}
+.c3 summary{cursor:pointer;padding:9px 0;color:var(--ink2)}.cnone{color:var(--ink2);font-size:13px}
+.cmppage .c3 .a{color:var(--ca)}.cmppage .c3 .b{color:var(--cbt)}
+.cmppage .note{margin-top:22px}
+@media(max-width:800px){
+ .ccards,.c3{grid-template-columns:minmax(0,1fr)}.cmid{flex-direction:row;gap:44px}
+ .cmir>div{grid-template-columns:44px minmax(0,1fr) 84px minmax(0,1fr) 44px;gap:6px;font-size:12px}
+}
+main{position:relative}
+#similar{border-top:1px solid var(--line);padding-top:16px;margin:0 0 22px}
+#similar h2{margin:0;padding-bottom:8px;border-bottom:2px solid var(--ink);font-size:17px}
+.stabs{display:flex;gap:16px;border-bottom:1px solid var(--line)}
+.stabs button{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;padding:8px 0 6px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer}
+.stabs button[aria-pressed="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.sdesc{margin:8px 0 2px;font-size:11.5px;color:var(--ink2)}
+#similar ul{list-style:none;margin:0;padding:0}
+#similar li{border-bottom:1px solid var(--line)}
+#similar li a{display:flex;align-items:center;gap:8px;padding:9px 0;color:var(--ink);text-decoration:none}
+#similar li a:hover b{text-decoration:underline}
+#similar .lgc{flex:none;display:flex}
+#similar .snm{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+#similar .snm b{font-size:12.5px;overflow-wrap:anywhere}
+#similar .snm small{font-size:11.5px;color:var(--ink2)}
+#similar .scmp{display:inline-block;margin-top:12px;font-size:12.5px;font-weight:600}
+@media(min-width:1700px){
+ #similar{position:absolute;top:56px;bottom:60px;left:100%;width:250px;margin:0;border:0;padding:0}
+ #similar .sin{position:sticky}
+}
+/* 사업 라인 표: 비중 / 직접 연관 / 대표 종목 세 덩어리가 나뉘어 보이게 */
+@media(min-width:701px){table.lt th.gp,table.lt td.gp{padding-left:56px}table.lt td{padding-top:13px;padding-bottom:13px}}
+
+/* ETF 상세·비교: 홈·테마 바구니와 같은 회색 바탕 + 흰 상자 */
+.hs.dt h1{margin-top:0}
+.hs.dt.card{background:var(--surface)}
+.hs.dt.card>.hh{border:0;padding:0;margin:0 0 12px}
+.dt>h2,.dt .hh h2{padding:0 0 0 12px;border:0;border-left:4px solid #1f3a68;margin:0 0 12px;font-size:17px}
+.dt .hh h2{margin:0}
+.dt h2 small{font-size:12.5px;font-weight:400;color:var(--ink2);margin-left:10px}
+.dt .callout{margin:14px 0 0}
+.dt table.fx thead th{background:#f6f7f9}
+@media (max-width:920px){.dt.hold{overflow-x:auto}}.dt.hold>h2{position:sticky;left:0}
+@media (max-width:700px){.dt h2 small{display:block;margin:2px 0 0}}
+@media (min-width:1700px){
+  #similar .sin{background:var(--surface);border:1px solid #dfe4ea;border-radius:14px;padding:16px 16px 14px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
+  #similar h2{border:0;border-left:4px solid #1f3a68;padding:0 0 0 10px;margin-bottom:8px}}
+.cmppage .ccard,.cmppage .cmid{background:var(--surface);box-shadow:0 1px 2px rgba(20,30,50,.04)}
+.cmppage .cmid{border:1px solid #dfe4ea}
+.cmppage .hs{margin-top:18px}
+.cmppage .c3>.both{background:#f1f5fb}
+@media (max-width:700px){table.fx.fxs.lt{min-width:640px}}
+/* 선정 규칙: 긴 종목 선정 설명은 두 줄만 보이고 펼친다 */
+#rules .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#rules .rtg{border:0;background:none;padding:2px 0 0;font:inherit;font-size:12.5px;font-weight:600;color:#1f3a68;cursor:pointer;text-decoration:underline}
+#rules .rtg[hidden],#rules .rmore[hidden]{display:none}
