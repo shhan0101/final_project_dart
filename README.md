@@ -12,7 +12,7 @@
 
 ## 팀원용 웹 실행 방법
 
-Windows PowerShell에서 아래 3단계만 진행하면 ThemeLens를 열 수 있다. 웹은 공용 Supabase에 저장된 결과를 조회한다. **OpenAI·DART API 키, 공시 XML, Node.js는 필요 없다.** 프론트엔드와 백엔드는 한 번에 실행된다.
+Windows PowerShell에서 아래 3단계만 진행하면 ThemeLens를 열 수 있다. 웹은 공용 Supabase에 저장된 결과를 조회한다. **OpenAI·DART API 키, 공시 XML, Node.js는 필요 없다.** 관련 기사 버튼만 선택적으로 [네이버 검색 API 키](web/backend/README.md)를 쓴다. 프론트엔드와 백엔드는 한 번에 실행된다.
 
 ### 1. 코드 받기와 웹 패키지 설치
 

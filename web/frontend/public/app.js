@@ -488,9 +488,27 @@ function alignTags() {
 let whyKey = null;
 const josaGa = n => { const c = String(n).trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 const josaRo = n => { const c = String(n).trim().slice(-1).charCodeAt(0), j = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; return j && j !== 8 ? '으로' : '로'; };
+const NWORD = {'IT/소프트웨어': '소프트웨어', '화학/철강': '철강', '게임/미디어': '게임', '바이오/헬스케어': '바이오'};
+// 기사 검색용 단어(태그 이름은 그대로 둔다). 표에 없으면 '(기타)'를 빼고 '/' 앞 단어를 쓴다.
+const newsWord = t => NWORD[t] || t.replace('(기타)', '').split('/')[0];
+/* 기사 검색용 핵심어: ETF 이름에서 운용사 이름과 일반어를 빼고 남은 말(기사 내용은 보지 않는다). 비면 태그 이름을 쓴다.
+   규칙: ① 운용사 접두어 제거 ② 'TOP10·액티브·고정·커버드콜·코리아·한국·K·Fn·200·산업·테마·밸류체인·소부장·핵심·플러스' 등 일반어 제거
+        ③ '휴머노이드로봇'은 '휴머노이드'로 ④ AI·ESS·SMR·ESG·HBM·CDMO는 앞뒤 띄우기 ⑤ '&'는 공백으로, 최대 3단어 */
+const ETF_BRAND = /^(KODEX|TIGER|ACE|RISE|SOL|PLUS|HANARO|KIWOOM|1Q|WON|TIME|KoAct|BNK|MIDAS|DS|FOCUS|UNICORN|DAISHIN|IBK|마이티|에셋플러스)\s+/;
+const ETF_GENERIC = [/TOP\s?\d+(플러스|\+)?/g, /액티브/g, /고정/g, /커버드콜/g, /위클리/g, /타겟/g, /코리아/g, /한국/g, /K-(?!POP)(?=\S)/g, /(?<![A-Za-z])K(?=[가-힣])/g, /Fn/g, /iSelect/g, /코스닥150/g, /200/g, /산업/g, /테마/g, /밸류체인/g, /소부장/g, /핵심/g, /플러스/g, /Plus/gi, /(?<=소재)10/g, /전략/g, /주도주/g, /\bTR\b/g, /ETF/g, /MZ/g];
+function etfKeyword(name, fallback) {
+  let t = String(name || '').replace(ETF_BRAND, '');
+  ETF_GENERIC.forEach(re => { t = t.replace(re, ' '); });
+  t = t.replace(/&/g, ' ').replace('휴머노이드로봇', '휴머노이드').replace(/(AI|ESS|SMR|ESG|HBM|CDMO)/g, ' $1 ').replace(/[+\-]/g, ' ');
+  const w = t.split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+  return w || fallback || '';
+}
+// 핵심어는 테마 단어보다 제목에 회사명 있는 테마 기사가 많은 것이 확인된 조합에만 쓴다(서로 다른 종목으로 두 번 비교, AI 채점, 2026-12).
+// 'ETF 핵심어|테마 단어'. 목록에 없으면 테마 단어로 검색한다.
+const KW_VERIFIED = new Set(['메타버스|소프트웨어', '수소경제|신재생에너지', '골프|여행', '전고체배터리 실리콘음극재|2차전지', '은행고배당|금융', 'e커머스|소프트웨어', '자율주행|자동차', '친환경조선해운|조선', 'HBM 반도체|반도체', '휴머노이드|로봇', 'AI 로봇|AI', '배터리 리사이클링|2차전지', '전기 수소차|신재생에너지']);
 function whyCard(e, gs, h, i) {
   const decl = new Set(includedThemes(gs)), dn = [...decl].join('·') || '표방 테마', s = SEL[e.code];
-  const rk = i + 1, n = e.hd.length, w = h[2];
+  const rk = i + 1, n = e.hd.length, w = h[2], word = gs[0] ? newsWord(gs[0].group) : '', k = etfKeyword(e.name, word), kw = KW_VERIFIED.has(`${k}|${word}`) ? k : word;
   const contrib = h[5].filter(t => decl.has(t[0])).reduce((a, t) => a + t[1] + ALPHA * t[2], 0);
   const tg = h[5].map(t => [t[0], t[1] + t[2] + t[3]]).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]);
   const sum = tg.reduce((a, t) => a + t[1], 0) || 1, nodata = h[4] === 1 || !tg.length;
@@ -513,6 +531,7 @@ function whyCard(e, gs, h, i) {
     <div class="ws">① 이 종목이 편입된 방식</div><div class="wt">${how}<br>${pos}</div>
     <div class="ws">② 이 회사의 매출 구성${EV.cos[h[0]] && EV.cos[h[0]].per ? ` (${esc(EV.cos[h[0]].per)} 기준)` : ''}</div>${seg}${res}
     ${bizHtml}<div class="ws">${biz ? '④' : '③'} 이 설명으로 알 수 없는 것</div><ul class="wnt"><li>이 종목이 선정 단계에서 어떤 점수·판단을 받았는지: 지수 제공사가 계산하며 공개되지 않았거나 이 서비스 DB에 없습니다.</li><li>매출에 잡히지 않는 사업 연결(지분 투자, 연구개발 등): 이 서비스는 공시 매출만 반영합니다.</li></ul>
+    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(kw)}" data-news="${esc(h[1] + ' ' + kw)}">'${esc(kw)}' 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러오며, 제목에 회사명이 있는 기사만 보여줍니다. 최신 기사는 최신순, 핵심어 기사는 ETF 이름에서 뽑은 말을 붙여 관련도순으로 찾습니다</span><div class="wnl" aria-live="polite"></div></div>
     ${EV.cos[h[0]] ? `<div class="wx"><a class="wbt" href="#" data-ev="${h[0]}" data-etf="${e.code}">공시 원문 · 부문별 분류 사유 보기 ▸</a></div>` : ''}</div>`;
 }
 
@@ -533,6 +552,18 @@ function renderHoldings(e, gs, focus) {
   document.querySelectorAll('#holdings tr.hrow').forEach(tr => tr.onclick = ev => {
     if (ev.target.closest('a')) return;
     const k = e.code + '|' + tr.dataset.why; whyKey = whyKey === k ? null : k; renderHoldings(e, gs, tr.dataset.why);
+  });
+  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"(한글 이름·약칭 포함)이(가) 있는 기사만 고르고(같은 이름의 다른 대상은 제외) 비슷한 기사는 하나만 남기며 주가·행사 소식, 여러 종목 나열 기사, 6개월 지난 기사는 뒤로 미뤄 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
+  document.querySelectorAll('#holdings .why .wnb').forEach(b => b.onclick = async ev => {
+    ev.stopPropagation(); const wrap = b.closest('.wnews'), box = wrap.querySelector('.wnl'), q = b.dataset.news;
+    wrap.querySelectorAll('.wnb').forEach(x => x.classList.toggle('on', x === b));
+    b.disabled = true; box.innerHTML = '<div class="wt">불러오는 중…</div>';
+    try {
+      const r = await fetch('/api/news?q=' + encodeURIComponent(q) + '&name=' + encodeURIComponent(wrap.dataset.name) + (b.dataset.sort ? '&sort=' + b.dataset.sort : '')), j = await r.json();
+      if (!r.ok) throw new Error(j.error || '실패');
+      box.innerHTML = newsList(j.items, j.q || q, wrap.dataset.name);
+    } catch (err) { box.innerHTML = '<div class="wt">기사를 불러오지 못했습니다. ' + esc(err.message || '') + '</div>'; }
+    b.disabled = false;
   });
   document.querySelectorAll('#holdings a[data-rules]').forEach(a => a.onclick = ev => { ev.preventDefault(); $('#rules').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   if (focus != null) $(`#holdings tr.hrow[data-why="${focus}"] .whyb`)?.focus({preventScroll: true});
