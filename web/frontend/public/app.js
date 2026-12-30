@@ -600,22 +600,23 @@ function companyPage(code) {
   const shown = coAll ? rowsE : rowsE.slice(0, 30);
   const maxw = Math.max(...ws) || 1;
   $('#app').innerHTML = `<div class="crumb"><a href="#/">ETF 탐색기</a> / 종목</div>
+  <div class="hs dt cotop">
   <h1>${esc(c.name)} <small class="mono">${code}</small></h1>
   <div class="meta">${ev ? `<span class="pill">매출 출처 ${esc(SRC[ev.src] || ev.src || '-')}</span><span class="pill">${esc(ev.per || '-')} ${esc(ev.pb || '')} 기준</span>${ev.rcp ? `<a class="l" href="${rcpUrl(ev.rcp)}" target="_blank" rel="noopener">DART 원문 ↗</a>` : ''}` : '<span class="pill">부문 매출 데이터 없음</span>'}</div>
   <div class="kpis">
     <div class="kpi hl"><b>${hs.length}개</b><span>이 종목을 담은 ETF</span></div>
     <div class="kpi"><b>${f2(Math.max(...ws))}%</b><span>최대 편입 비중 · ${esc(hs[0].e.name)}</span></div>
     <div class="kpi"><b>${f2(median(ws))}%</b><span>편입 비중 중앙값</span></div>
-    <div class="kpi"><b>${lead ? esc(lead[0]) + ' ' + f0(lead[1]) + '%' : '미확인'}</b><span>${lead ? '매출이 가장 큰 테마' : unk ? '부문 매출 데이터 없음' : '일부 부문 미분류'}</span></div></div>
-  <div class="grid2b">
-  <div class="card"><h2>매출은 어떤 테마인가</h2><p class="lead desc">회사 매출을 사업 부문별로 나눠 테마를 붙인 결과입니다. 이 종목이 순도에 얼마나 기여하는지의 출발점입니다.</p>
+    <div class="kpi"><b>${lead ? esc(lead[0]) + ' ' + f0(lead[1]) + '%' : '미확인'}</b><span>${lead ? '매출이 가장 큰 테마' : unk ? '부문 매출 데이터 없음' : '일부 부문 미분류'}</span></div></div></div>
+  <div class="grid2b co">
+  <div class="card hs dt"><h2>매출은 어떤 테마인가<small>회사 매출을 사업 부문별로 나눠 붙인 테마</small></h2><p class="lead desc">회사 매출을 사업 부문별로 나눠 테마를 붙인 결과입니다. 이 종목이 순도에 얼마나 기여하는지의 출발점입니다.</p>
     ${tags.length ? `<div style="margin-bottom:10px">${tags.map(t => `<span class="tagp">${esc(t[0])} ${f0(t[1])}%${t[3] > 0.5 ? ` <span class="note" style="margin:0">(직접 ${f0(t[2])} · 부분 ${f0(t[3])})</span>` : ''}</span>`).join('')}</div>` : '<p class="note">테마로 분류된 매출이 없습니다.</p>'}
-    ${ev && ev.segs.length ? `<table class="fx"><colgroup><col style="width:26%"><col style="width:96px"><col><col style="width:112px"><col style="width:70px"></colgroup><thead><tr><th>부문</th><th class="n">매출</th><th>테마</th><th>검증</th><th></th></tr></thead><tbody>
+    ${ev && ev.segs.length ? `<table class="fx seg"><colgroup><col style="width:30%"><col style="width:96px"><col><col style="width:112px"><col style="width:70px"></colgroup><thead><tr><th>부문</th><th class="n">매출</th><th>테마</th><th>검증</th><th></th></tr></thead><tbody>
       ${ev.segs.map(x => `<tr><td>${esc(x.n)}</td><td class="n">${ev.currency === 'KRW' ? krw(x.r) : esc(x.r?.toLocaleString() || '–') + ' ' + esc(ev.currency)}</td><td>${x.t ? `<span class="tagp">${esc(x.t)}${RELK[x.l] ? ' · ' + RELK[x.l] : ''}</span>` : '<span class="note">미분류</span>'}</td><td>${isFin(ev) ? ruleBadge : verBadge(x.v)}</td>
         <td class="n"><a class="l" href="#" data-ev="${code}" data-seg="${esc(x.n)}">근거 ▸</a></td></tr>`).join('')}</tbody></table>`
       : '<p class="note">부문별 매출이 확보되지 않아 이 종목은 모든 ETF에서 순도 <b>미확인</b>으로 처리됩니다.</p>'}
     <p class="note">${isFin(ev) ? '사업부 태그가 없는 금융사는 전사 기준으로 분류합니다.' : '분류는 AI 초안이며 대부분 사람 검증 전입니다.'}</p></div>
-  <div class="card"><h2>한눈에</h2><p class="lead desc">같은 종목이라도 ETF마다 순도에 미치는 영향이 다릅니다.</p>
+  <div class="card hs dt"><h2>한눈에<small>이 종목이 ETF 순도에 주는 영향</small></h2><p class="lead desc">같은 종목이라도 ETF마다 순도에 미치는 영향이 다릅니다.</p>
     ${(() => { const m = rowsE.filter(r => r.mine > 0).sort((a, b) => b.mine - a.mine)[0];
       const n0 = rowsE.filter(r => r.mine > 0).length;
       return `<div class="it" style="padding:6px 0"><b>${n0}개</b> ETF에서 표방 테마 순도에 기여합니다.</div>` +
@@ -623,7 +624,7 @@ function companyPage(code) {
     })()}
     <div class="it" style="padding:6px 0;border-top:1px solid var(--line)">편입 비중 분포<br><span class="note" style="margin:0">${f2(Math.min(...ws))}% ~ ${f2(Math.max(...ws))}% · 1% 이상 담은 ETF ${ws.filter(w => w >= 1).length}개 · 10% 이상 ${ws.filter(w => w >= 10).length}개</span></div></div>
   </div>
-  <div class="card"><h2>이 종목을 담은 ETF</h2><p class="lead">편입 비중 순. '표방 테마 기여'는 그 ETF가 내세운 테마로 이 종목이 만들어내는 순도(%p)입니다.</p>
+  <div class="card hs dt hold"><h2>이 종목을 담은 ETF<small>각 ETF 안에서의 비중과 순도 기여</small></h2><p class="lead">편입 비중 순. '표방 테마 기여'는 그 ETF가 내세운 테마로 이 종목이 만들어내는 순도(%p)입니다.</p>
     <table class="fx"><colgroup><col style="width:36%"><col style="width:16%"><col><col style="width:92px"><col style="width:110px"><col style="width:96px"></colgroup><thead><tr><th>ETF</th><th>표방 테마</th><th></th><th class="n">편입 비중</th><th class="n">표방 테마 기여 %p</th><th class="n">그 ETF 순도의</th></tr></thead><tbody>
     ${shown.map(r => `<tr><td><a class="l" href="#/etf/${r.e.code}"><b>${esc(r.e.name)}</b></a> <span class="mono">${r.e.code}</span></td><td>${esc(r.groups)}</td>
       <td style="width:110px"><div class="bar"><i style="width:${r.w / maxw * 100}%"></i></div></td><td class="n">${f2(r.w)}%</td><td class="n">${r.miss ? '–' : f2(r.mine)}</td><td class="n">${r.share != null ? f0(r.share) + '%' : '–'}</td></tr>`).join('')}</tbody></table>

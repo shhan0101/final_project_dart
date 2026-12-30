@@ -88,3 +88,12 @@ main{position:relative}
 #rules .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #rules .rtg{border:0;background:none;padding:2px 0 0;font:inherit;font-size:12.5px;font-weight:600;color:#1f3a68;cursor:pointer;text-decoration:underline}
 #rules .rtg[hidden],#rules .rmore[hidden]{display:none}
+/* 종목 화면 */
+.cotop .kpi span{word-break:keep-all}
+.cotop .meta{margin-bottom:12px}
+.grid2b.co{margin-bottom:18px}
+.grid2b.co>.hs{margin:0;min-width:0}
+.grid2b.co table.seg th:nth-child(3),.grid2b.co table.seg td:nth-child(3){padding-left:36px}
+@media (min-width:1101px){.grid2b.co{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+@media (max-width:1100px){.grid2b.co{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.grid2b.co>.hs{overflow-x:auto}.grid2b.co table.seg th:nth-child(3),.grid2b.co table.seg td:nth-child(3){padding-left:16px}}
