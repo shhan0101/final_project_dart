@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "etf-collect": {
+      "schedule": "0 17 * * 1-5",
+      "timezone": "Asia/Seoul",
+      "topic": "etf-collect-start"
+    }
+  }
+}
