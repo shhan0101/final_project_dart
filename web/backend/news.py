@@ -1,7 +1,7 @@
 """'관련 기사' 버튼용 네이버 뉴스 검색.
 
-네이버 검색 API 약관에 맞춰 결과를 저장하지 않고(캐시 없음), 제목·원문 링크·발췌문·날짜를
-<b> 태그만 지운 채 그대로 전달하며, AI에 넣지 않는다.
+결과를 저장하지 않고(캐시 없음) AI에 넣지 않으며, 제목·원문 링크·발췌문·날짜는 <b> 태그만 지운 채 전달한다.
+title_has를 주면 제목에 그 말이 있는 기사만 남긴다(시황·종목 나열 기사를 줄이기 위한 거르기).
 """
 import email.utils
 import html
@@ -39,21 +39,28 @@ def _date(value):
         return ""
 
 
-def search_naver(query, client_id, client_secret, count=4, sort="sim"):
+def search_naver(query, client_id, client_secret, count=4, sort="sim", title_has=""):
+    # 거를 때는 한 번에 받을 수 있는 최대 100건에서 고른다.
     url = NAVER_URL + "?" + urllib.parse.urlencode(
-        {"query": query, "display": count, "start": 1, "sort": sort})
+        {"query": query, "display": 100 if title_has else count, "start": 1, "sort": sort})
     request = urllib.request.Request(
         url, headers={HEADER_ID: client_id, HEADER_SECRET: client_secret, "User-Agent": "ThemeLens"})
     with urllib.request.urlopen(request, timeout=15) as response:
         found = json.loads(response.read().decode("utf-8", "ignore")).get("items", [])
     items = []
-    for item in found[:count]:
+    needle = title_has.casefold()
+    for item in found:
         link = (item.get("originallink") or item.get("link") or "").strip()
         if not re.match(r"https?://", link):
             continue
+        title = _text(item.get("title"))
+        if needle not in title.casefold():
+            continue
         # 매체명 필드가 없어 원문 주소의 도메인을 쓴다.
         source = (urllib.parse.urlparse(link).hostname or "").removeprefix("www.")
-        items.append({"title": _text(item.get("title")), "source": source,
+        items.append({"title": title, "source": source,
                       "date": _date(item.get("pubDate")), "link": link,
                       "desc": _text(item.get("description"))})
+        if len(items) == count:
+            break
     return items

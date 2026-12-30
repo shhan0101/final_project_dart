@@ -31,19 +31,19 @@ def evidence(request: Request, code: str) -> Evidence:
 
 
 @router.get("/news")
-def news(q: str = "", sort: str = "sim"):
+def news(q: str = "", sort: str = "sim", name: str = ""):
     def reply(status, body):
         return JSONResponse(body, status, headers={"Cache-Control": "no-store"})
 
-    q = q.strip()
-    if not q or len(q) > 60:
+    q, name = q.strip(), name.strip()
+    if not q or len(q) > 60 or len(name) > 60:
         return reply(400, {"error": "검색어가 없거나 너무 깁니다."})
     client_id, client_secret = naver.naver_keys()
     if not (client_id and client_secret):
         return reply(503, {"error": "네이버 키가 없습니다(.env의 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET)."})
     try:
         items = naver.search_naver(q, client_id, client_secret,
-                                   sort="date" if sort == "date" else "sim")
+                                   sort="date" if sort == "date" else "sim", title_has=name)
     except Exception:
         return reply(502, {"error": "네이버에서 기사를 받지 못했습니다(키·호출 한도를 확인하세요)."})
     return reply(200, {"q": q, "from": "naver", "items": items})

@@ -18,6 +18,14 @@ class NewsTest(unittest.TestCase):
         self.assertEqual(items, [{"title": "삼성 & 반도체", "source": "example.com", "date": "2026-12-30",
                                   "link": "https://www.example.com/a", "desc": "발췌"}])
 
+    def test_title_filter_reads_100_and_keeps_count(self):
+        titles = ["시황 요약", "s-oil 공시", "S-Oil 투자", "S-OIL 증설"]
+        body = {"items": [{"title": x, "link": "https://example.com/a", "description": "S-Oil"} for x in titles]}
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(body).encode())) as opened:
+            items = news.search_naver("S-Oil", "id", "secret", count=2, title_has="S-Oil")
+        self.assertEqual([x["title"] for x in items], ["s-oil 공시", "S-Oil 투자"])
+        self.assertIn("display=100", opened.call_args.args[0].full_url)
+
     def test_route_status_codes(self):
         self.assertEqual(routes.news("  ").status_code, 400)
         self.assertEqual(routes.news("가" * 61).status_code, 400)
@@ -29,7 +37,8 @@ class NewsTest(unittest.TestCase):
             with patch.object(news, "search_naver", return_value=[]) as search:
                 response = routes.news("삼성")
                 routes.news("삼성", "date")
-                routes.news("삼성", "other")
+                routes.news("삼성", "other", "삼성")
+        self.assertEqual([c.kwargs["title_has"] for c in search.call_args_list], ["", "", "삼성"])
         self.assertEqual([c.kwargs["sort"] for c in search.call_args_list], ["sim", "date", "sim"])
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertEqual(json.loads(response.body), {"q": "삼성", "from": "naver", "items": []})

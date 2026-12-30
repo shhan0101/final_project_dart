@@ -516,7 +516,7 @@ function whyCard(e, gs, h, i) {
     <div class="ws">① 이 종목이 편입된 방식</div><div class="wt">${how}<br>${pos}</div>
     <div class="ws">② 이 회사의 매출 구성${EV.cos[h[0]] && EV.cos[h[0]].per ? ` (${esc(EV.cos[h[0]].per)} 기준)` : ''}</div>${seg}${res}
     ${bizHtml}<div class="ws">${biz ? '④' : '③'} 이 설명으로 알 수 없는 것</div><ul class="wnt"><li>이 종목이 선정 단계에서 어떤 점수·판단을 받았는지: 지수 제공사가 계산하며 공개되지 않았거나 이 서비스 DB에 없습니다.</li><li>매출에 잡히지 않는 사업 연결(지분 투자, 연구개발 등): 이 서비스는 공시 매출만 반영합니다.</li></ul>
-    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(newsWord(gs[0].group))}" data-news="${esc(h[1] + ' ' + (newsWord(gs[0].group)))}">${esc(gs[0].group)} 테마 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러옵니다. 최신 기사는 최신순, 테마 관련 기사는 관련도순입니다</span><div class="wnl" aria-live="polite"></div></div>
+    <div class="wnews" data-name="${esc(h[1])}"><button type="button" class="wnb" data-sort="date" data-news="${esc(h[1])}">이 회사 최신 기사 ▸</button> ${gs[0] ? `<button type="button" class="wnb" data-th="${esc(newsWord(gs[0].group))}" data-news="${esc(h[1] + ' ' + (newsWord(gs[0].group)))}">${esc(gs[0].group)} 테마 관련 기사 ▸</button>` : ''}<span class="wnh">누를 때만 불러오며, 제목에 회사명이 있는 기사만 보여줍니다. 최신 기사는 최신순, 테마 관련 기사는 관련도순입니다</span><div class="wnl" aria-live="polite"></div></div>
     ${EV.cos[h[0]] ? `<div class="wx"><a class="wbt" href="#" data-ev="${h[0]}" data-etf="${e.code}">공시 원문 · 부문별 분류 사유 보기 ▸</a></div>` : ''}</div>`;
 }
 
@@ -538,15 +538,15 @@ function renderHoldings(e, gs, focus) {
     if (ev.target.closest('a')) return;
     const k = e.code + '|' + tr.dataset.why; whyKey = whyKey === k ? null : k; renderHoldings(e, gs, tr.dataset.why);
   });
-  const newsList = (items, q) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목·원문 링크·발췌문을 그대로 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : '<div class="wt">검색 결과가 없습니다.</div>';
+  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"이(가) 있는 기사만 골라 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
   document.querySelectorAll('#holdings .why .wnb').forEach(b => b.onclick = async ev => {
     ev.stopPropagation(); const wrap = b.closest('.wnews'), box = wrap.querySelector('.wnl'), q = b.dataset.news;
     wrap.querySelectorAll('.wnb').forEach(x => x.classList.toggle('on', x === b));
     b.disabled = true; box.innerHTML = '<div class="wt">불러오는 중…</div>';
     try {
-      const r = await fetch('/api/news?q=' + encodeURIComponent(q) + (b.dataset.sort ? '&sort=' + b.dataset.sort : '')), j = await r.json();
+      const r = await fetch('/api/news?q=' + encodeURIComponent(q) + '&name=' + encodeURIComponent(wrap.dataset.name) + (b.dataset.sort ? '&sort=' + b.dataset.sort : '')), j = await r.json();
       if (!r.ok) throw new Error(j.error || '실패');
-      box.innerHTML = newsList(j.items, q);
+      box.innerHTML = newsList(j.items, q, wrap.dataset.name);
     } catch (err) { box.innerHTML = '<div class="wt">기사를 불러오지 못했습니다. ' + esc(err.message || '') + '</div>'; }
     b.disabled = false;
   });
