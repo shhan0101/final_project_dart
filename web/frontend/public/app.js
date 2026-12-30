@@ -538,7 +538,7 @@ function renderHoldings(e, gs, focus) {
     if (ev.target.closest('a')) return;
     const k = e.code + '|' + tr.dataset.why; whyKey = whyKey === k ? null : k; renderHoldings(e, gs, tr.dataset.why);
   });
-  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"이(가) 있는 기사만 골라 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
+  const newsList = (items, q, name) => items.length ? `<ul>${items.map((x, k) => `<li><span class="rn">[${k + 1}]</span> <a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><span class="m">${esc(x.source || '매체 미상')}${x.date ? ' · ' + esc(x.date) : ''}</span>${x.desc ? `<span class="ds">${esc(x.desc)}</span>` : ''}</li>`).join('')}</ul><div class="src">검색어 "${esc(q)}" · 검색 결과 제공: 네이버 검색. 제목에 "${esc(name)}"이(가) 있는 기사만 고르고 비슷한 기사는 하나만 남겨 제목·원문 링크·발췌문을 표시하며 저장하지 않습니다. 기사 내용은 각 언론사에 있습니다. 이 종목이 이 ETF에 편입된 이유를 직접 설명하는 기사가 아닐 수 있습니다.</div>` : `<div class="wt">검색 결과 중 제목에 "${esc(name)}"이(가) 있는 기사가 없습니다.</div>`;
   document.querySelectorAll('#holdings .why .wnb').forEach(b => b.onclick = async ev => {
     ev.stopPropagation(); const wrap = b.closest('.wnews'), box = wrap.querySelector('.wnl'), q = b.dataset.news;
     wrap.querySelectorAll('.wnb').forEach(x => x.classList.toggle('on', x === b));

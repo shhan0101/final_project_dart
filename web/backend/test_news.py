@@ -19,12 +19,27 @@ class NewsTest(unittest.TestCase):
                                   "link": "https://www.example.com/a", "desc": "발췌"}])
 
     def test_title_filter_reads_100_and_keeps_count(self):
-        titles = ["시황 요약", "s-oil 공시", "S-Oil 투자", "S-OIL 증설"]
-        body = {"items": [{"title": x, "link": "https://example.com/a", "description": "S-Oil"} for x in titles]}
+        titles = ["시황 요약", "s-oil 배당 공시", "S-Oil 수소 투자", "S-OIL 공장 증설"]
+        body = {"items": [{"title": x, "link": "https://example.com/a", "description": ""} for x in titles]}
         with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(body).encode())) as opened:
             items = news.search_naver("S-Oil", "id", "secret", count=2, title_has="S-Oil")
-        self.assertEqual([x["title"] for x in items], ["s-oil 공시", "S-Oil 투자"])
+        self.assertEqual([x["title"] for x in items], ["s-oil 배당 공시", "S-Oil 수소 투자"])
         self.assertIn("display=100", opened.call_args.args[0].full_url)
+
+    def test_name_must_be_its_own_word(self):
+        self.assertTrue(news._names("삼성·SK 협력", "SK"))
+        self.assertTrue(news._names("테스가 수주", "테스"))
+        self.assertTrue(news._names("㈜한진, 로봇 배송", "한진"))
+        self.assertFalse(news._names("SK하이닉스 수주", "SK"))
+        self.assertFalse(news._names("SK이노베이션 증설", "SK"))
+        self.assertFalse(news._names("반도체 테스트 거점", "테스"))
+
+    def test_similar_headlines_keep_first_only(self):
+        titles = ["삼성, 게이밍 모니터 6종 공개", "삼성, 게이밍 모니터 6종 선보여", "삼성, 반도체 공장 증설"]
+        body = {"items": [{"title": x, "link": "https://example.com/a"} for x in titles]}
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(json.dumps(body).encode())):
+            items = news.search_naver("삼성", "id", "secret", title_has="삼성")
+        self.assertEqual([x["title"] for x in items], [titles[0], titles[2]])
 
     def test_route_status_codes(self):
         self.assertEqual(routes.news("  ").status_code, 400)
