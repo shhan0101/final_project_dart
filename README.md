@@ -4,7 +4,7 @@
 
 ThemeLens는 국내 상장기업의 DART 공시에서 사업부와 제품별 매출을 추출하고, ETF 편입 비중을 반영해 테마별 매출 노출도를 계산합니다.
 
-![ThemeLens 첫 화면에서 ETF 순도 요약과 최근 순도 변동을 보여주는 표](docs/images/themelens-home.png)
+![ThemeLens 반도체 ETF 순도 상위 8개 상품의 직접 연관 매출과 미확인 비중 비교](docs/images/themelens-home.png)
 
 [분석 예시](#분석-예시) · [빠른 시작](#빠른-시작) · [매출 추출 과정](#매출-추출-과정) · [상세 문서](#상세-문서)
 
