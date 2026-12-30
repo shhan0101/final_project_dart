@@ -31,7 +31,7 @@ def evidence(request: Request, code: str) -> Evidence:
 
 
 @router.get("/news")
-def news(q: str = ""):
+def news(q: str = "", sort: str = "sim"):
     def reply(status, body):
         return JSONResponse(body, status, headers={"Cache-Control": "no-store"})
 
@@ -42,7 +42,8 @@ def news(q: str = ""):
     if not (client_id and client_secret):
         return reply(503, {"error": "네이버 키가 없습니다(.env의 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET)."})
     try:
-        items = naver.search_naver(q, client_id, client_secret)
+        items = naver.search_naver(q, client_id, client_secret,
+                                   sort="date" if sort == "date" else "sim")
     except Exception:
         return reply(502, {"error": "네이버에서 기사를 받지 못했습니다(키·호출 한도를 확인하세요)."})
     return reply(200, {"q": q, "from": "naver", "items": items})

@@ -16,7 +16,7 @@
 | /api/companies/{code}/evidence | 종목별 공시 접수번호와 근거 문장 |
 | /api/history | 동일한 매출 비중으로 날짜별 편입 변화를 계산한 이력 |
 | /api/basket | 테마별 매출 비중과 종가, 시가총액, 거래대금 |
-| /api/news?q= | 네이버 뉴스 검색 결과 최대 4건 |
+| /api/news?q= | 네이버 뉴스 검색 결과 최대 4건 (기본 관련도순, sort=date면 최신순) |
 | /api/etfs | 기존 통합 테마 기여 합계와 커버리지 |
 | /api/etfs/{code} | 기존 편입 종목 상세 |
 

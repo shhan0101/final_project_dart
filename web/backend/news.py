@@ -39,9 +39,9 @@ def _date(value):
         return ""
 
 
-def search_naver(query, client_id, client_secret, count=4):
+def search_naver(query, client_id, client_secret, count=4, sort="sim"):
     url = NAVER_URL + "?" + urllib.parse.urlencode(
-        {"query": query, "display": count, "start": 1, "sort": "sim"})
+        {"query": query, "display": count, "start": 1, "sort": sort})
     request = urllib.request.Request(
         url, headers={HEADER_ID: client_id, HEADER_SECRET: client_secret, "User-Agent": "ThemeLens"})
     with urllib.request.urlopen(request, timeout=15) as response:

@@ -26,8 +26,11 @@ class NewsTest(unittest.TestCase):
         with patch.object(news, "naver_keys", return_value=("id", "secret")):
             with patch.object(news, "search_naver", side_effect=OSError):
                 self.assertEqual(routes.news("삼성").status_code, 502)
-            with patch.object(news, "search_naver", return_value=[]):
+            with patch.object(news, "search_naver", return_value=[]) as search:
                 response = routes.news("삼성")
+                routes.news("삼성", "date")
+                routes.news("삼성", "other")
+        self.assertEqual([c.kwargs["sort"] for c in search.call_args_list], ["sim", "date", "sim"])
         self.assertEqual(response.headers["cache-control"], "no-store")
         self.assertEqual(json.loads(response.body), {"q": "삼성", "from": "naver", "items": []})
 
