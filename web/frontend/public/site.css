@@ -74,7 +74,7 @@ main{position:relative}
 .dt h2 small{font-size:12.5px;font-weight:400;color:var(--ink2);margin-left:10px}
 .dt .callout{margin:14px 0 0}
 .dt table.fx thead th{background:#f6f7f9}
-.dt.hold{overflow-x:auto}.dt.hold>h2{position:sticky;left:0}
+@media (max-width:920px){.dt.hold{overflow-x:auto}}.dt.hold>h2{position:sticky;left:0}
 @media (max-width:700px){.dt h2 small{display:block;margin:2px 0 0}}
 @media (min-width:1700px){
   #similar .sin{background:var(--surface);border:1px solid #dfe4ea;border-radius:14px;padding:16px 16px 14px;box-shadow:0 1px 2px rgba(20,30,50,.04)}
@@ -84,3 +84,7 @@ main{position:relative}
 .cmppage .hs{margin-top:18px}
 .cmppage .c3>.both{background:#f1f5fb}
 @media (max-width:700px){table.fx.fxs.lt{min-width:640px}}
+/* 선정 규칙: 긴 종목 선정 설명은 두 줄만 보이고 펼친다 */
+#rules .clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#rules .rtg{border:0;background:none;padding:2px 0 0;font:inherit;font-size:12.5px;font-weight:600;color:#1f3a68;cursor:pointer;text-decoration:underline}
+#rules .rtg[hidden],#rules .rmore[hidden]{display:none}

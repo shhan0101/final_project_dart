@@ -342,7 +342,7 @@ function detailPage(code) {
   <div class="card hs dt hold" id="holdings"></div>
   <div class="card hs dt" id="trust"></div>
   <footer>노출도 측정이며 평가·추천이 아닙니다. 부문→테마 분류는 AI 초안으로 대부분 미검증입니다.</footer>`;
-  renderLines(e, gs); renderSimilar(e); renderRules(e, gs); renderHistory(e, gs); renderHoldings(e, gs); renderTrust(e, cov);
+  renderLines(e, gs); renderSimilar(e); renderRules(e); renderHistory(e, gs); renderHoldings(e, gs); renderTrust(e, cov);
 }
 
 /* 표방 테마 vs 실제 최대 노출 */
@@ -732,7 +732,7 @@ function publicNote(s) {
   (s.note || '').split(' / ').filter(x => /(변경 반영|원문에서 보충)/.test(x)).forEach(x => out.push(x));
   return out.join(' · ');
 }
-function renderRules(e, gs) {
+function renderRules(e) {
   const s = SEL[e.code];
   if (!s) { $('#rules').innerHTML = '<h2>선정 규칙<small>종목을 뽑고 비중을 정하는 방식</small></h2><div class="empty">규칙 데이터가 없습니다.</div>'; return; }
   const m = s.mode || {}, top = e.hd[0];
@@ -771,7 +771,7 @@ function renderRules(e, gs) {
     const [vMin, kind, n] = sc.val, per = kind === 'm' ? `${n}개월` : `${n}영업일`;
     const names = (l, k) => l.length ? ' (미달 ' + l.slice(0, 4).map(x => esc(x.name) + (k ? ' ' + jo(x[k]) : '')).join(', ') + (l.length > 4 ? ' 외 ' + (l.length - 4) : '') + ')' : '';
     const miss = none.length ? `<div class="note" style="margin:2px 0 0">시세를 확인하지 못한 종목: ${none.map(esc).join(', ')}</div>` : '';
-    const basis = `<div class="note" style="margin:2px 0 0">KRX 시세, 기준일 ${d8(sc.base)}(정기변경 일정에서 추정)까지. 현재 담긴 종목만 확인했고, 기존 종목 완화 규칙은 반영하지 않았습니다.</div>`;
+    const basis = `<div class="note" style="margin:2px 0 0">KRX 시세 ${d8(sc.base)}(추정 기준일)까지 · 현재 담긴 종목만 확인, 완화 규칙 미반영</div>`;
     if (sc.mcap) {
       const [mMin, mode] = sc.mcap;
       const lowP = held.filter(x => x.mcap < mMin), lowA = held.filter(x => x.avg_mcap < mMin);
@@ -783,25 +783,15 @@ function renderRules(e, gs) {
     const lowV = held.filter(x => x.avg_val < vMin), vOk = !none.length && !lowV.length;
     items.push(`<span class="ck ${vOk ? 'ok' : 'wa'}">${vOk ? '✓' : '△'}</span><b>거래대금 요건</b> 규칙 ${per} 일평균 ${vMin}억원 이상 · ${N - lowV.length}/${N}종목 충족${names(lowV)}${basis}${miss}`);
   }
-  gs.filter(g => !noData(g)).forEach(g => {
-    const low = [];
-    e.hd.forEach(h => { if (h[4] !== 0) return; const d = h[5].filter(t => includedThemes([g]).includes(t[0])).reduce((q, t) => q + t[1] + ALPHA * t[2], 0); const sh = d / h[2]; if (sh < 0.5) low.push([h[1], h[2], sh]); });
-    const unk = e.hd.filter(h => h[4] !== 0).length, lw = low.reduce((q, x) => q + x[1], 0);
-    items.push(`<span class="ck mid">–</span><b>참고: ${esc(g.group)} 매출 비중 50% 미만 종목</b> ${low.length}개 (편입 비중 합 ${f1(lw)}%)
-      <div class="note" style="margin:2px 0 0">50%는 이 서비스가 정한 참고 기준이며 ETF의 선정 규칙이 아닙니다. 규칙 위반 여부와는 관계없습니다.</div>${low.length ? `<div class="note" style="margin:2px 0 0">해당 종목: ${low.sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => `${esc(x[0])} ${f0(x[2] * 100)}%`).join(', ')}${low.length > 3 ? ' 외 ' + (low.length - 3) : ''}</div>` : ''}${unk ? `<div class="note" style="margin:2px 0 0">매출 데이터 없는 ${unk}종목은 제외하고 계산했습니다.</div>` : ''}`);
-  });
-  const mv = (H.etfs[e.code] || {})[gs[0] ? gs[0].group : ''];
-  if (mv && mv.moves.length) items.push(`<span class="ck mid">–</span><b>비중 변화</b> 규칙 ${s.rebal ? esc(s.rebal) : '미확인'}<div class="note" style="margin:2px 0 0">이력에서 관측된 변동: ${mv.moves.map(x => `${sd(x.from)}→${sd(x.to)} ${x.n_changed}종목`).join(', ')}</div>`);
   const kv = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
   $('#rules').innerHTML = `<div class="hh"><h2>선정 규칙<small>종목을 뽑고 비중을 정하는 방식</small></h2><div>${m.kind ? `<span class="bd" style="color:var(--teal-d);border-color:var(--teal-d)">${esc(m.kind)}${m.covered_call ? ' · 커버드콜' : ''}</span>` : '<span class="bd mid">운용방식 미확인</span>'}${lvBadge}</div></div>
     <p class="lead desc">이 ETF가 어떤 규칙으로 종목을 뽑고 비중을 정하는지, 그리고 실제 구성이 규칙과 맞는지 대조합니다.</p>
     ${s.mchg ? `<div class="callout info"><b>지수 방법론 변경 공시(${rcpDate(s.mchg)})</b>가 있는 ETF입니다. 순도는 옛 구성이 아니라 <b>변경 후 최신 구성종목</b> 기준입니다. <a href="${rcpUrl(s.mchg)}" target="_blank" rel="noopener">공시 보기 ↗</a></div>` : ''}
     <div class="rl"><div><dl class="kv">
       ${kv('기초지수', `${val(s.idx && s.idx.replace(/\(구간 내[^)]*\)/, ''))}${s.org ? ` <span class="note">· ${esc(s.org)}</span>` : ''}`)}
-      ${kv('편입 대상', val(s.universe))}${kv('종목 선정', val(s.pick))}
+      ${s.pick ? `${s.universe ? `<dt class="rmore" hidden>편입 대상</dt><dd class="rmore" hidden>${val(s.universe)}</dd>` : ''}${kv('종목 선정', `<div class="clamp">${val(s.pick)}</div><button type="button" class="rtg" aria-expanded="false" hidden>더 보기</button>`)}` : kv('편입 대상', val(s.universe)) + kv('종목 선정', na)}
       ${s.active_pick ? kv('운용사 선정', esc(s.active_pick)) : ''}
       ${kv('비중 방식', val(s.weight))}${kv('비중 상한', val(s.cap))}${kv('종목 수', val(s.n))}${kv('정기변경', val(s.rebal))}
-      ${kv('지수 기준일', s.base_date ? esc(s.base_date) + (s.base_val ? ` <span class="note">(기준지수 ${s.base_val})</span>` : '') : na)}
       ${kv('편입 사유 공개', s.reason_public === true ? '종목별 공개' : s.reason_public === false ? '종목별 사유는 공개되지 않음' : na)}
       ${s.tags.length ? kv('원문 표현', s.tags.map(t => `<span class="tagp">${esc(t)}</span>`).join('') + '<div class="note" style="margin:2px 0 0">원문에 해당 표현이 있다는 뜻이며, 실제 규칙은 원문을 확인하세요.</div>') : ''}
       </dl></div>
@@ -810,6 +800,16 @@ function renderRules(e, gs) {
       ${s.rcp_latest ? `<a href="${rcpUrl(s.rcp_latest)}" target="_blank" rel="noopener">최신 후속 공시(${rcpDate(s.rcp_latest)}) ↗</a>` : ''}
       ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">운용사 페이지 ↗</a>` : ''}</div>
     ${publicNote(s) ? `<p class="note">${esc(publicNote(s))}</p>` : ''}`;
+  const tg = $('#rules .rtg'), box = $('#rules .clamp');
+  if (tg) {
+    tg.hidden = !s.universe && box.scrollHeight <= box.clientHeight + 1;   // 접을 것이 없으면 버튼을 숨긴다
+    tg.onclick = () => {
+      const open = tg.getAttribute('aria-expanded') !== 'true';
+      tg.setAttribute('aria-expanded', open); tg.textContent = open ? '접기' : '더 보기';
+      box.classList.toggle('clamp', !open);
+      document.querySelectorAll('#rules .rmore').forEach(x => x.hidden = !open);
+    };
+  }
 }
 
 /* ⑦ 순도 이력 */
